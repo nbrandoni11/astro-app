@@ -1,0 +1,37 @@
+-- Not applied automatically. All access is server-side through the service role.
+create table if not exists public.instagram_settings (
+  id boolean primary key default true check (id),
+  enabled boolean not null default false,
+  publish_time time not null default '09:00:00',
+  timezone text not null default 'America/Argentina/Buenos_Aires',
+  updated_at timestamptz not null default now()
+);
+insert into public.instagram_settings (id) values (true) on conflict do nothing;
+
+create table if not exists public.instagram_daily_content (
+  content_date date primary key,
+  status text not null default 'pending' check (status in ('pending','generating','ready','failed')),
+  claim_token uuid,
+  claimed_at timestamptz,
+  horoscope jsonb,
+  last_error text,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.instagram_publications (
+  content_date date primary key references public.instagram_daily_content(content_date),
+  status text not null default 'pending' check (status in ('pending','preparing','publishing','published','retry','uncertain','failed')),
+  claim_token uuid,
+  claimed_at timestamptz,
+  attempts integer not null default 0 check (attempts >= 0),
+  next_attempt_at timestamptz,
+  container_id text,
+  media_id text,
+  last_error text,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.instagram_settings enable row level security;
+alter table public.instagram_daily_content enable row level security;
+alter table public.instagram_publications enable row level security;
+revoke all on public.instagram_settings, public.instagram_daily_content, public.instagram_publications from anon, authenticated;

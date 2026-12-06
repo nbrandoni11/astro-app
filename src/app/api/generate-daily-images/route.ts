@@ -269,7 +269,7 @@ export async function GET(req: Request) {
                 {
                     headers: {
                         "Content-Type":
-                            "image/png",
+                            "image/jpeg",
 
                         "Cache-Control":
                             "no-store",
@@ -295,7 +295,7 @@ export async function GET(req: Request) {
             );
 
         zip.file(
-            "00-portada.png",
+            "00-portada.jpg",
             coverScreenshot
         );
 
@@ -314,14 +314,14 @@ export async function GET(req: Request) {
             (typeof contentTypes)[number],
             string
         > = {
-            sinopsis: "01-sinopsis.png",
-            general: "02-general.png",
-            amor: "03-amor.png",
+            sinopsis: "01-sinopsis.jpg",
+            general: "02-general.jpg",
+            amor: "03-amor.jpg",
             trabajo:
-                "04-trabajo-dinero.png",
+                "04-trabajo-dinero.jpg",
             bienestar:
-                "05-bienestar.png",
-            consejo: "06-consejo.png",
+                "05-bienestar.jpg",
+            consejo: "06-consejo.jpg",
         };
 
         for (
@@ -641,7 +641,8 @@ async function generateCover(
 
         const screenshot =
             await page.screenshot({
-                type: "png",
+                type: "jpeg",
+                quality: 90,
                 fullPage: false,
             });
 
@@ -833,7 +834,8 @@ async function generatePlate(
 
         const screenshot =
             await page.screenshot({
-                type: "png",
+                type: "jpeg",
+                quality: 90,
                 fullPage: false,
             });
 

@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { InstagramClient, publishCarousel, type PublicationStore } from '../src/lib/instagram-publisher';
+
+const images=Array.from({length:7},(_,i)=>`https://example.test/${i}.jpg`);
+const makeStore=()=>{
+  let state='pending'; let media='';
+  const store:PublicationStore={
+    async claim(){if(state!=='pending'&&state!=='retry')return false;state='preparing';return true},
+    async markPublishing(){state='publishing'},async markPublished(_d,id){state='published';media=id},
+    async markFailure(_d,s){state=s},
+  };
+  return {store,getState:()=>state,getMedia:()=>media};
+};
+
+test('publishes seven items once and excludes duplicates',async()=>{
+  let item=0;let publishes=0;
+  const request:typeof fetch=async (input,init)=>{
+    const url=String(input); const body=new URLSearchParams(String(init?.body));
+    if(url.includes('media_publish')){publishes++;return Response.json({id:'900'})}
+    if(url.includes('?fields=status_code'))return Response.json({status_code:'FINISHED'});
+    if(body.get('media_type')==='CAROUSEL'){assert.equal(body.get('children')!.split(',').length,7);assert.equal(body.get('caption'),'caption');return Response.json({id:'800'})}
+    return Response.json({id:String(++item)});
+  };
+  const client=new InstagramClient('test-token','123','v24.0',request);const s=makeStore();
+  assert.equal(await publishCarousel(client,s.store,'2026-12-06',images,'caption'),'published');
+  assert.equal(await publishCarousel(client,s.store,'2026-12-06',images,'caption'),'skipped');
+  assert.equal(s.getMedia(),'900');assert.equal(publishes,1);
+});
+
+test('uncertain publish is never retried as a new publication',async()=>{
+  let item=0;let publishes=0;
+  const request:typeof fetch=async(input,init)=>{
+    const url=String(input);const body=new URLSearchParams(String(init?.body));
+    if(url.includes('media_publish')){publishes++;throw new Error('timeout')}
+    if(url.includes('?fields=status_code'))return Response.json({status_code:'FINISHED'});
+    if(body.get('media_type')==='CAROUSEL')return Response.json({id:'800'});
+    return Response.json({id:String(++item)});
+  };
+  const s=makeStore();const client=new InstagramClient('test-token','123','v24.0',request);
+  assert.equal(await publishCarousel(client,s.store,'2026-12-06',images,'caption'),'uncertain');
+  assert.equal(await publishCarousel(client,s.store,'2026-12-06',images,'caption'),'skipped');
+  assert.equal(publishes,1);
+});
+
+test('transient preparation failure is retryable without publishing',async()=>{
+  let calls=0;const request:typeof fetch=async()=>{calls++;return Response.json({error:{code:4,is_transient:true}},{status:429})};
+  const s=makeStore();const client=new InstagramClient('test-token','123','v24.0',request);
+  assert.equal(await publishCarousel(client,s.store,'2026-12-06',images,'caption'),'retry');
+  assert.equal(s.getState(),'retry');assert.equal(calls,1);
+});

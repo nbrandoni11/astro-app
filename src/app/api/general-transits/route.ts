@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
+import { randomUUID } from "node:crypto";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
@@ -54,6 +56,8 @@ export async function GET(req: Request) {
     if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
         return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
+    let claimedDate: string | undefined;
+    let claimToken: string | undefined;
     try {
         // Fecha actual de Argentina
         const argentinaDate = new Date().toLocaleDateString(
@@ -63,6 +67,19 @@ export async function GET(req: Request) {
                     "America/Argentina/Buenos_Aires",
             }
         );
+
+        const { error: createError } = await supabaseAdmin.from("instagram_daily_content").upsert({ content_date: argentinaDate }, { onConflict: "content_date", ignoreDuplicates: true });
+        if (createError) throw createError;
+        const { data: existing, error: readError } = await supabaseAdmin.from("instagram_daily_content").select("status,horoscope").eq("content_date", argentinaDate).single();
+        if (readError) throw readError;
+        if (existing.status === "ready" && existing.horoscope) return NextResponse.json(existing.horoscope);
+        const token = randomUUID();
+        const stale = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+        const { data: claim, error: claimError } = await supabaseAdmin.from("instagram_daily_content").update({status:"generating",claim_token:token,claimed_at:new Date().toISOString(),updated_at:new Date().toISOString(),last_error:null}).eq("content_date",argentinaDate).or(`status.in.(pending,failed),and(status.eq.generating,claimed_at.lt.${stale})`).select("content_date").maybeSingle();
+        if (claimError) throw claimError;
+        if (!claim) return NextResponse.json({ok:false,error:"Generación en curso; reintentá en unos minutos."},{status:409});
+        claimedDate = argentinaDate;
+        claimToken = token;
 
         const [year, month, day] =
             argentinaDate
@@ -680,16 +697,15 @@ La estructura debe ser exactamente:
         // 7. RESPUESTA
         // --------------------------------------------------
 
-        return NextResponse.json({
-            ok: true,
-            date: argentinaDate,
-            sky: generalSky,
-            aspects,
-            horoscope:
-                response.output_text,
-        });
+        const payload = { ok:true, date:argentinaDate, sky:generalSky, aspects, horoscope:response.output_text };
+        const parsed = JSON.parse(response.output_text);
+        if (!["sinopsis","general","amor","trabajo_dinero","bienestar","consejo","caption"].every(k => typeof parsed[k] === "string" && parsed[k].trim())) throw Error("Horóscopo general incompleto");
+        const { data: saved, error: saveError } = await supabaseAdmin.from("instagram_daily_content").update({ status:"ready", horoscope:payload, updated_at:new Date().toISOString(),last_error:null }).eq("content_date",argentinaDate).eq("claim_token",token).select("content_date").maybeSingle();
+        if (saveError || !saved) throw Error("No se pudo guardar el horóscopo diario");
+        return NextResponse.json(payload);
 
     } catch (error: any) {
+        if (claimedDate && claimToken) await supabaseAdmin.from("instagram_daily_content").update({status:"failed",last_error:"Error generando contenido",updated_at:new Date().toISOString()}).eq("content_date",claimedDate).eq("claim_token",claimToken);
         console.error(
             "ERROR GENERAL HOROSCOPE:",
             error
