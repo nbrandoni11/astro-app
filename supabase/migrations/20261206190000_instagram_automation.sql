@@ -35,3 +35,8 @@ alter table public.instagram_settings enable row level security;
 alter table public.instagram_daily_content enable row level security;
 alter table public.instagram_publications enable row level security;
 revoke all on public.instagram_settings, public.instagram_daily_content, public.instagram_publications from anon, authenticated;
+
+-- Signed URLs are issued by the server only. Never make this bucket public.
+insert into storage.buckets (id, name, public)
+values ('instagram-carousel', 'instagram-carousel', false)
+on conflict (id) do nothing;
