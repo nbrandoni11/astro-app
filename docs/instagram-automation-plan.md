@@ -9,3 +9,7 @@ No activar en producción. El publicador, la autorización, el almacenamiento, e
 - No se requieren webhooks para la operación de publicación implementada; sí podrían requerirse para otras funciones o configuraciones de Meta.
 
 Referencia: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/authentication
+
+## Preview de diagnóstico
+
+La rama de Instagram sólo expone `/instagram-preview` en dominios Preview de Vercel protegidos por SSO. Las demás rutas de aplicación devuelven 404; las variables Supabase y OpenAI de esta rama apuntan a valores de prueba no funcionales. Este Preview no permite probar funciones con escritura ni debe usarse como panel de producción. El diagnóstico necesita `META_APP_ID`, `INSTAGRAM_ACCOUNT_ID`, `META_APP_SECRET` y `META_ACCESS_TOKEN` definidos específicamente para esta rama en Preview. Nunca usar valores de producción de Supabase para ensayos con escritura.
