@@ -1,0 +1,23 @@
+name: Instagram daily publisher
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: instagram-daily-publisher
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  publish:
+    if: ${{ vars.INSTAGRAM_CLOUD_CRON_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Invoke authorized worker
+        env:
+          CRON_SECRET: ${{ secrets.INSTAGRAM_CRON_SECRET }}
+        run: |
+          test -n "$CRON_SECRET"
+          curl --fail --silent --show-error --max-time 360 \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            'https://www.idastral.com/api/instagram/cron' >/dev/null

@@ -19,4 +19,8 @@ test('atomic claims exclude a concurrent worker and published rows cannot be ret
   await winner.markPublished(row.content_date,'99');
   assert.equal(row.status,'published');
   assert.equal(await new InstagramPublicationStore(db,true).claim(row.content_date),false);
+  row={content_date:'2026-12-07',status:'preparing',attempts:1,claimed_at:new Date(Date.now()-21*60*1000).toISOString()};
+  assert.equal(await new InstagramPublicationStore(db).claim(row.content_date),true);
+  row={content_date:'2026-12-08',status:'publishing',attempts:1,claimed_at:new Date(Date.now()-60*60*1000).toISOString()};
+  assert.equal(await new InstagramPublicationStore(db,true).claim(row.content_date),false);
 });

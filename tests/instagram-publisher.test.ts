@@ -49,3 +49,13 @@ test('transient preparation failure is retryable without publishing',async()=>{
   assert.equal(await publishCarousel(client,s.store,'2026-12-06',images,'caption'),'retry');
   assert.equal(s.getState(),'retry');assert.equal(calls,1);
 });
+
+test('resumes the same pending carousel instead of creating it again',async()=>{
+ let state='pending',container:string|null=null,creates=0,polls=0,publishes=0;
+ const store:PublicationStore={async claim(){if(!['pending','retry'].includes(state))return false;state='preparing';return true},getContainer(){return container},async saveContainer(_d,id){container=id},async markPublishing(){state='publishing'},async markPublished(){state='published'},async markFailure(_d,s){state=s}};
+ const request:typeof fetch=async(input,init)=>{const url=String(input),body=new URLSearchParams(String(init?.body));if(url.includes('media_publish')){publishes++;return Response.json({id:'900'})}if(url.includes('status_code'))return Response.json({status_code:++polls===1?'IN_PROGRESS':'FINISHED'});if(body.get('media_type')==='CAROUSEL')return Response.json({id:'800'});return Response.json({id:String(++creates)})};
+ const client=new InstagramClient('fake','123','v27.0',request);
+ assert.equal(await publishCarousel(client,store,'2026-12-06',images,'caption'),'retry');
+ assert.equal(await publishCarousel(client,store,'2026-12-06',images,'caption'),'published');
+ assert.equal(creates,7);assert.equal(publishes,1);
+});

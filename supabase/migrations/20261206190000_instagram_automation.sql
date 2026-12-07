@@ -25,6 +25,10 @@ create table if not exists public.instagram_daily_content (
   claim_token uuid,
   claimed_at timestamptz,
   horoscope jsonb,
+  caption_override text,
+  assets_status text not null default 'pending' check (assets_status in ('pending','rendering','ready','failed')),
+  assets_claim_token uuid,
+  assets_claimed_at timestamptz,
   last_error text,
   updated_at timestamptz not null default now()
 );

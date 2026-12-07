@@ -60,6 +60,9 @@ export class InstagramClient {
 
 export interface PublicationStore {
   claim(date: string): Promise<boolean>;
+  getContainer?(): string | null;
+  saveContainer?(date: string, containerId: string): Promise<void>;
+  clearContainer?(date: string): Promise<void>;
   markPublishing(date: string, containerId: string): Promise<void>;
   markPublished(date: string, mediaId: string): Promise<void>;
   markFailure(date: string, state: 'retry' | 'failed' | 'uncertain', message: string): Promise<void>;
@@ -71,11 +74,17 @@ export async function publishCarousel(client: InstagramClient, store: Publicatio
   if (!await store.claim(date)) return 'skipped';
   let publishing = false;
   try {
-    const children: string[] = [];
-    for (const url of imageUrls) children.push(await client.createItem(url));
-    const carousel = await client.createCarousel(children, caption);
+    let carousel=store.getContainer?.()??null;
+    if(!carousel){
+      const children: string[] = [];
+      for (const url of imageUrls) children.push(await client.createItem(url));
+      carousel = await client.createCarousel(children, caption);
+      await store.saveContainer?.(date,carousel);
+    }
     const state = await client.status(carousel);
     if (state === 'IN_PROGRESS') throw new InstagramError('processing', undefined, true);
+    if (state === 'PUBLISHED') { publishing=true; await store.markPublishing(date,carousel); throw new InstagramError('already-published',undefined,false,true); }
+    if (state === 'ERROR'||state === 'EXPIRED') await store.clearContainer?.(date);
     if (state !== 'FINISHED') throw new InstagramError('processing', undefined, false);
     await store.markPublishing(date, carousel);
     publishing = true;
