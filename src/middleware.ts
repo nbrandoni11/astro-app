@@ -2,6 +2,14 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
+    // Branch previews inherit the project's existing database credentials. Until a
+    // separate preview database exists, expose only the read-only diagnostic.
+    if (process.env.VERCEL_ENV === "preview") {
+        const path = request.nextUrl.pathname;
+        if (path === "/instagram-preview" || path.startsWith("/_next/") || path === "/favicon.ico") return NextResponse.next();
+        return new NextResponse("Preview aislado: ruta no disponible", { status: 404 });
+    }
+    if (!/^\/(panel|login|auth)(\/|$)/.test(request.nextUrl.pathname)) return NextResponse.next();
     let response = NextResponse.next({
         request,
     });
@@ -29,9 +37,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: [
-        "/panel/:path*",
-        "/login",
-        "/auth/:path*",
-    ],
+    matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };
