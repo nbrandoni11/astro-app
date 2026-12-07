@@ -8,5 +8,5 @@ export async function isInstagramAdmin(){
  return !error&&!!user&&allowed.includes(user.id);
 }
 export function sameApplicationOrigin(request:Request){
- try{const expected=process.env.VERCEL_ENV==='preview'?`https://${process.env.VERCEL_URL}`:process.env.APP_URL;return !!expected&&new URL(request.headers.get('origin')??'').origin===new URL(expected).origin}catch{return false}
+ try{const origin=new URL(request.headers.get('origin')??'').origin;const expected=process.env.VERCEL_ENV==='preview'?[process.env.APP_URL,`https://${process.env.VERCEL_URL}`]:[process.env.APP_URL];return expected.some(value=>!!value&&new URL(value).origin===origin)}catch{return false}
 }
