@@ -10,6 +10,8 @@ test('Preview denies database and mutation routes and permits the read-only diag
    const response=await middleware(new NextRequest(`https://preview.vercel.app${path}`,{method:'POST'}));assert.equal(response.status,404,path);
   }
   const allowed=await middleware(new NextRequest('https://preview.vercel.app/instagram-preview'));assert.equal(allowed.status,200);
+  assert.equal((await middleware(new NextRequest('https://preview.vercel.app/instagram-preview/panel'))).status,200);
+  assert.equal((await middleware(new NextRequest('https://preview.vercel.app/instagram-preview-sample/01-sinopsis.jpg'))).status,200);
   const custom=await middleware(new NextRequest('https://preview.example.test/instagram-preview'));assert.equal(custom.status,404);
  }finally{if(old===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=old;}
 });

@@ -7,8 +7,8 @@ export async function middleware(request: NextRequest) {
     if (process.env.VERCEL_ENV === "preview") {
         const path = request.nextUrl.pathname;
         // Only Vercel's protected preview domains, not custom domains which may bypass SSO.
-        if (!request.nextUrl.hostname.endsWith(".vercel.app")) return new NextResponse("Not found", { status: 404 });
-        if (path === "/instagram-preview" || path.startsWith("/_next/") || path === "/favicon.ico") return NextResponse.next();
+        if (!request.nextUrl.hostname.endsWith(".vercel.app") && !(process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1"].includes(request.nextUrl.hostname))) return new NextResponse("Not found", { status: 404 });
+        if (path === "/instagram-preview" || path === "/instagram-preview/panel" || path.startsWith("/instagram-preview-sample/") || path.startsWith("/_next/") || path === "/favicon.ico") return NextResponse.next();
         return new NextResponse("Preview aislado: ruta no disponible", { status: 404 });
     }
     if (!/^\/(panel|login|auth)(\/|$)/.test(request.nextUrl.pathname)) return NextResponse.next();
