@@ -26,6 +26,7 @@ export async function POST(request:Request){
  if(!await isInstagramAdmin()||!sameApplicationOrigin(request))return result({error:'No autorizado'},403);
  try{
   const input=await request.json();
+  if(process.env.VERCEL_ENV==='preview' && !['prepare','caption'].includes(input.action))return result({error:'Acción deshabilitada en Preview'},403);
   if(input.action==='settings'){
    if(typeof input.enabled!=='boolean'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)||!validTimezone(input.timezone))return result({error:'Configuración inválida'},400);
    const {error}=await supabaseAdmin.from('instagram_settings').update({enabled:input.enabled,publish_time:input.time,timezone:input.timezone,updated_at:new Date().toISOString()}).eq('id',true);if(error)throw error;
@@ -37,8 +38,29 @@ export async function POST(request:Request){
    const {data,error}=await supabaseAdmin.from('instagram_daily_content').update({caption_override:input.caption.trim()}).eq('content_date',date).eq('status','ready').select('content_date').maybeSingle();if(error||!data)throw Error('No existe contenido para hoy');return result({ok:true});
   }
   if(input.action==='prepare'){
-   if(!process.env.APP_URL||!process.env.CRON_SECRET)throw Error('Falta configuración');
-   await prepareInstagramContent(supabaseAdmin,process.env.APP_URL,process.env.CRON_SECRET);return result({ok:true});
+   if(!process.env.CRON_SECRET)throw Error('Falta configuración');
+   if(process.env.VERCEL_ENV==='preview'){
+    const {GET:generate}=await import('@/app/api/general-transits/route');
+    const {GET:render}=await import('@/app/api/generate-daily-images/route');
+    const base=`https://${process.env.VERCEL_URL}`;
+    const internal:typeof fetch=async (url,init)=>{
+     const req=new Request(url,init);const path=new URL(req.url).pathname;
+     if(path==='/api/general-transits')return generate(req);
+     if(path==='/api/generate-daily-images')return render(req);
+     throw Error('Ruta interna no permitida');
+    };
+    const prepared=await prepareInstagramContent(supabaseAdmin,base,process.env.CRON_SECRET,internal);
+    for(const url of prepared.imageUrls){
+     const image=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+     if(!image.ok||!image.headers.get('content-type')?.toLowerCase().startsWith('image/jpeg'))throw Error('Imagen firmada no accesible');
+     const bytes=new Uint8Array(await image.arrayBuffer());
+     if(bytes.length<4||bytes[0]!==0xff||bytes[1]!==0xd8)throw Error('Imagen firmada inválida');
+    }
+   }else{
+    if(!process.env.APP_URL)throw Error('Falta configuración');
+    await prepareInstagramContent(supabaseAdmin,process.env.APP_URL,process.env.CRON_SECRET);
+   }
+   return result({ok:true});
   }
   if(input.action==='publish'){
    if(input.date!==undefined&&(typeof input.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.date)))return result({error:'Fecha inválida'},400);

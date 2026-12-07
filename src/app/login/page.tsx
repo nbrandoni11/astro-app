@@ -24,7 +24,7 @@ export default function LoginPage() {
             const { data, error } = await supabase.auth.signInWithOtp({
                 email,
                 options: {
-                    emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/auth/callback`,
+                    emailRedirectTo: `${window.location.hostname.endsWith('.vercel.app') ? window.location.origin : (process.env.NEXT_PUBLIC_APP_URL || window.location.origin)}/auth/callback`,
                     shouldCreateUser: false,
                 },
             });

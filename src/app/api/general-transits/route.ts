@@ -73,9 +73,13 @@ export async function GET(req: Request) {
         const { data: existing, error: readError } = await supabaseAdmin.from("instagram_daily_content").select("status,horoscope").eq("content_date", argentinaDate).single();
         if (readError) throw readError;
         if (existing.status === "ready" && existing.horoscope) return NextResponse.json(existing.horoscope);
+        // One explicitly authorized Preview attempt. Never retry an ambiguous OpenAI call.
+        if (process.env.VERCEL_ENV === 'preview' && existing.status !== 'pending') return NextResponse.json({ok:false,error:'La generación de Preview ya fue intentada; requiere revisión.'},{status:409});
         const token = randomUUID();
         const stale = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-        const { data: claim, error: claimError } = await supabaseAdmin.from("instagram_daily_content").update({status:"generating",claim_token:token,claimed_at:new Date().toISOString(),updated_at:new Date().toISOString(),last_error:null}).eq("content_date",argentinaDate).or(`status.in.(pending,failed),and(status.eq.generating,claimed_at.lt.${stale})`).select("content_date").maybeSingle();
+        let claimQuery = supabaseAdmin.from("instagram_daily_content").update({status:"generating",claim_token:token,claimed_at:new Date().toISOString(),updated_at:new Date().toISOString(),last_error:null}).eq("content_date",argentinaDate);
+        claimQuery = process.env.VERCEL_ENV === 'preview' ? claimQuery.eq('status','pending') : claimQuery.or(`status.in.(pending,failed),and(status.eq.generating,claimed_at.lt.${stale})`);
+        const { data: claim, error: claimError } = await claimQuery.select("content_date").maybeSingle();
         if (claimError) throw claimError;
         if (!claim) return NextResponse.json({ok:false,error:"Generación en curso; reintentá en unos minutos."},{status:409});
         claimedDate = argentinaDate;

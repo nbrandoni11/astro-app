@@ -64,8 +64,9 @@ export async function GET(req: Request) {
         // 1. OBTENER HORÓSCOPO UNA SOLA VEZ
         // --------------------------------------
 
-        const horoscopeResponse =
-            await fetch(
+        const horoscopeResponse = process.env.VERCEL_ENV === 'preview'
+            ? await (await import('@/app/api/general-transits/route')).GET(new Request(`${url.origin}/api/general-transits`, {headers:{Authorization:`Bearer ${process.env.CRON_SECRET}`}}))
+            : await fetch(
                 `${url.origin}/api/general-transits`,
                 {
                     headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` },
