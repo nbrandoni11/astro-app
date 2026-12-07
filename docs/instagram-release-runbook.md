@@ -16,10 +16,10 @@
 Consultar **Database → Backups** en el proyecto existente y registrar fecha y estado del punto recuperable, sin iniciar restauración. Si no hay uno disponible, preparar una exportación lógica de roles, esquema y datos con `supabase db dump` según https://supabase.com/docs/guides/deployment/going-into-prod y https://supabase.com/docs/reference/cli/supabase-db-dump; proteger el archivo como información privada, guardarlo fuera del proyecto y comprobar su restauración en una base independiente. Un dump no incluye archivos de Storage; respaldarlos por separado. No afirmar que existe recuperación hasta verificarla. La CLI puede requerir Docker o acceso PostgreSQL; sin ellos, el respaldo queda bloqueado. No contratar PITR ni restaurar producción sin autorización.
 
 1. Registrar commit, despliegue de producción anterior y estado de controles. Respaldar la base y verificar recuperación. Aplicar la migración revisada por el procedimiento habitual de Supabase, sin tocar tablas personalizadas, suscripciones o WhatsApp.
-2. El runner de GitHub Actions requiere los secretos listados en el workflow; no copiarlos a registros. Sus credenciales son independientes de las de Vercel y todavía deben configurarse antes de habilitar la automatización.
-3. Desplegar sólo con aprobación y verificar que las rutas de administración y publicación de Instagram no existen y que las barreras permanecen apagadas.
+2. Configurar `INSTAGRAM_TRIGGER_SECRET` en Vercel y el mismo secreto en GitHub Actions, sin registrarlo. Las credenciales de Meta, OpenAI y Supabase permanecen sólo en Vercel; no copiarlas a GitHub.
+3. Desplegar sólo con aprobación. Verificar que la ruta protegida rechaza solicitudes sin el secreto y que las barreras permanecen apagadas.
 4. Para la **primera publicación manual**, obtener autorización específica y preparar una ejecución interna controlada; el runner actual es automático y no expone un botón ni una ruta de publicación manual. Verificar archivos, caption y URLs; no repetir ante resultado ambiguo.
-5. La automatización requiere autorización independiente: configurar los secretos de GitHub, habilitar las variables `INSTAGRAM_CLOUD_CRON_ENABLED` e `INSTAGRAM_PUBLISH_APPROVED` y después el ajuste de horario en `instagram_settings`. El workflow corre desde la rama predeterminada y GitHub Actions no garantiza hora exacta.
+5. La automatización requiere autorización independiente: configurar el secreto de disparo, habilitar las variables `INSTAGRAM_CLOUD_CRON_ENABLED` e `INSTAGRAM_PUBLISH_APPROVED` y después el ajuste de horario en `instagram_settings`. El workflow corre desde la rama predeterminada y GitHub Actions no garantiza hora exacta.
 
 ## Token inválido o permisos retirados
 
