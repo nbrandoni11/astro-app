@@ -6,6 +6,8 @@ export async function middleware(request: NextRequest) {
     // separate preview database exists, expose only the read-only diagnostic.
     if (process.env.VERCEL_ENV === "preview") {
         const path = request.nextUrl.pathname;
+        // Only Vercel's protected preview domains, not custom domains which may bypass SSO.
+        if (!request.nextUrl.hostname.endsWith(".vercel.app")) return new NextResponse("Not found", { status: 404 });
         if (path === "/instagram-preview" || path.startsWith("/_next/") || path === "/favicon.ico") return NextResponse.next();
         return new NextResponse("Preview aislado: ruta no disponible", { status: 404 });
     }
