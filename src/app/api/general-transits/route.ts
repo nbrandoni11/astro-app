@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
+    maxRetries: 0,
 });
 
 // --------------------------------------------------
@@ -718,17 +719,12 @@ La estructura debe ser exactamente:
 
     } catch (error: any) {
         if (claimedDate && claimToken) await supabaseAdmin.from("instagram_daily_content").update({status:"failed",last_error:"Error generando contenido",updated_at:new Date().toISOString()}).eq("content_date",claimedDate).eq("claim_token",claimToken);
-        console.error(
-            "ERROR GENERAL HOROSCOPE:",
-            error
-        );
+        console.error("ERROR GENERAL HOROSCOPE: fallo al generar contenido");
 
         return NextResponse.json(
             {
                 ok: false,
-                error:
-                    error?.message ||
-                    "Error generando horóscopo general",
+                error: "Error generando horóscopo general",
             },
             {
                 status: 500,
