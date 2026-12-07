@@ -49,6 +49,11 @@ test('transient preparation failure is retryable without publishing',async()=>{
   assert.equal(await publishCarousel(client,s.store,'2026-12-06',images,'caption'),'retry');
   assert.equal(s.getState(),'retry');assert.equal(calls,1);
 });
+test('revoked token is recorded as terminal, never as a transient retry',async()=>{
+ let error='';const store:PublicationStore={async claim(){return true},async markPublishing(){},async markPublished(){},async markFailure(_date,state,message){assert.equal(state,'failed');error=message}};
+ const client=new InstagramClient('fake-secret','123','v27.0',async()=>Response.json({error:{code:190,message:'fake-secret'}},{status:400}));
+ assert.equal(await publishCarousel(client,store,'2026-12-06',images,'caption'),'failed');assert.match(error,/\(190\)$/);assert.ok(!error.includes('fake-secret'));
+});
 
 test('resumes the same pending carousel instead of creating it again',async()=>{
  let state='pending',container:string|null=null,creates=0,polls=0,publishes=0;

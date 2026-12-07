@@ -13,7 +13,7 @@ export async function GET(){
  try{
   const date=localDate(new Date(),'America/Argentina/Buenos_Aires');
   const [s,c,h]=await Promise.all([
-   supabaseAdmin.from('instagram_settings').select('enabled,publish_time,timezone').eq('id',true).single(),
+   supabaseAdmin.from('instagram_settings').select('enabled,publish_time,timezone,connection_status,connection_checked_at').eq('id',true).single(),
    supabaseAdmin.from('instagram_daily_content').select('status,horoscope,caption_override,assets_status').eq('content_date',date).maybeSingle(),
    supabaseAdmin.from('instagram_publications').select('content_date,status,attempts,media_id,last_error,updated_at').order('content_date',{ascending:false}).limit(30),
   ]);

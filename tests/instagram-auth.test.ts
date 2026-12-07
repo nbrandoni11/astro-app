@@ -18,3 +18,7 @@ test('reads the business and assigned Instagram account without publishing',asyn
 test('does not expose server errors or secrets',async()=>{
  await assert.rejects(()=>inspectUnifiedToken({appId:'123',appSecret:'secret'},'secret',async()=>Response.json({error:{message:'secret'}},{status:400})),/Meta authorization request failed/);
 });
+test('an invalid debugger result may omit scopes without masking the invalid state',async()=>{
+ const metadata=await inspectUnifiedToken({appId:'123',appSecret:'secret'},'fake',async()=>Response.json({data:{app_id:'123',is_valid:false}}));
+ assert.equal(metadata.valid,false);assert.deepEqual(metadata.scopes,[]);
+});

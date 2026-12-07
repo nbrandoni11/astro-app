@@ -4,6 +4,8 @@ create table if not exists public.instagram_settings (
   enabled boolean not null default false,
   publish_time time not null default '09:00:00',
   timezone text not null default 'America/Argentina/Buenos_Aires',
+  connection_status text not null default 'unknown' check (connection_status in ('unknown','valid','invalid','unverified')),
+  connection_checked_at timestamptz,
   updated_at timestamptz not null default now()
 );
 insert into public.instagram_settings (id) values (true) on conflict do nothing;

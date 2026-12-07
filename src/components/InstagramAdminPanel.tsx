@@ -3,7 +3,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {Button} from '@/components/ui/Button';
 import styles from './InstagramAdminPanel.module.css';
 
-type State={date:string;settings:{enabled:boolean;publish_time:string;timezone:string};caption:string;assetsReady:boolean;publishApproved:boolean;history:{content_date:string;status:string;attempts:number;last_error:string|null}[]};
+type State={date:string;settings:{enabled:boolean;publish_time:string;timezone:string;connection_status?:string;connection_checked_at?:string|null};caption:string;assetsReady:boolean;publishApproved:boolean;history:{content_date:string;status:string;attempts:number;last_error:string|null}[]};
 const sampleNames=['00-portada.jpg','01-sinopsis.jpg','02-general.jpg','03-amor.jpg','04-trabajo-dinero.jpg','05-bienestar.jpg','06-consejo.jpg'];
 const sample:State={date:'2026-12-06',settings:{enabled:false,publish_time:'09:00',timezone:'America/Argentina/Buenos_Aires'},caption:'EL CIELO DE HOY · EJEMPLO\n\nEste texto es una muestra para revisar el diseño del carrusel. No corresponde a una lectura astrológica real.',assetsReady:true,publishApproved:true,history:[{content_date:'2026-12-05',status:'published (simulado)',attempts:1,last_error:null},{content_date:'2026-12-04',status:'retry',attempts:1,last_error:'Error de ejemplo'}]};
 export default function InstagramAdminPanel({preview=false}:{preview?:boolean}){
@@ -32,7 +32,7 @@ export default function InstagramAdminPanel({preview=false}:{preview?:boolean}){
    <Button disabled={busy||!caption.trim()} onClick={()=>action({action:'caption',caption})}>Guardar caption</Button>
    <Button disabled={busy||!data.publishApproved||!data.assetsReady} onClick={()=>{if(window.confirm(preview?'¿Simular una publicación? No se publicará nada.':'¿Publicar el carrusel de hoy en Instagram?'))action({action:'publish'})}}>{preview?'Simular publicación':'Publicar o reintentar hoy'}</Button>
   </section>
-  <section className={styles.card}><h2>Conexión</h2><Button disabled={busy} onClick={()=>action({action:'diagnose'})}>Verificar conexión</Button></section>
+  <section className={styles.card}><h2>Conexión</h2><p>Última verificación automática: {data.settings.connection_status??'sin verificar'}{data.settings.connection_checked_at?` · ${data.settings.connection_checked_at}`:''}</p><Button disabled={busy} onClick={()=>action({action:'diagnose'})}>Verificar conexión</Button></section>
   <section className={styles.card}><h2>Historial</h2>{data.history.length===0?<p>Sin publicaciones registradas.</p>:<ul>{data.history.map(h=><li key={h.content_date}>{h.content_date} · {h.status} · intentos: {h.attempts}{h.last_error?` · ${h.last_error}`:''}{['failed','retry'].includes(h.status)&&<Button disabled={busy||!data.publishApproved} onClick={()=>{if(window.confirm(`¿Reintentar la publicación del ${h.content_date}?`))action({action:'publish',date:h.content_date})}}>Reintentar</Button>}</li>)}</ul>}</section>
  </main>;
 }

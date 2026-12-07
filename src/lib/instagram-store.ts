@@ -6,6 +6,7 @@ import type { PublicationStore } from './instagram-publisher';
 export class InstagramPublicationStore implements PublicationStore {
   private readonly token = randomUUID();
   private containerId: string | null = null;
+  lastError: string | null = null;
   constructor(private readonly db: SupabaseClient, private readonly manualRetry = false) {}
 
   async claim(date: string): Promise<boolean> {
@@ -35,6 +36,7 @@ export class InstagramPublicationStore implements PublicationStore {
   async clearContainer(date:string){await this.update(date,{container_id:null},'preparing');this.containerId=null}
   async markPublished(date:string,mediaId:string) { await this.update(date,{status:'published',media_id:mediaId,last_error:null},'publishing'); }
   async markFailure(date:string,state:'retry'|'failed'|'uncertain',message:string) {
+    this.lastError=message;
     const expected=state==='uncertain'?'publishing':'preparing';
     // A definitive failure during publishing also needs to retain its lease state.
     const {data}=await this.db.from('instagram_publications').select('status').eq('content_date',date).eq('claim_token',this.token).single();

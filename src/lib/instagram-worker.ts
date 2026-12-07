@@ -3,6 +3,7 @@ import {instagramDue} from './instagram-schedule';
 import {prepareInstagramContent,getSavedInstagramContent} from './instagram-content';
 import {InstagramClient,publishCarousel} from './instagram-publisher';
 import {InstagramPublicationStore} from './instagram-store';
+import {checkInstagramHealth} from './instagram-token-health';
 
 /** This function cannot submit to Meta unless an explicit server-side approval is set. */
 export async function runInstagramWorker(options:{manual?:boolean;now?:Date;date?:string}={}){
@@ -10,10 +11,19 @@ export async function runInstagramWorker(options:{manual?:boolean;now?:Date;date
  const {data:settings,error}=await supabaseAdmin.from('instagram_settings').select('enabled,publish_time,timezone').eq('id',true).single();
  if(error||!settings)throw Error('No se pudo consultar la configuración');
  if(!options.manual&&!instagramDue(settings,options.now??new Date()))return {status:'not_due'} as const;
- const appUrl=process.env.APP_URL,secret=process.env.CRON_SECRET,token=process.env.META_ACCESS_TOKEN,account=process.env.INSTAGRAM_ACCOUNT_ID;
- if(!appUrl||!secret||!token||!account)throw Error('Falta configuración del publicador');
+ const appUrl=process.env.APP_URL,secret=process.env.CRON_SECRET,token=process.env.META_ACCESS_TOKEN,account=process.env.INSTAGRAM_ACCOUNT_ID,appId=process.env.META_APP_ID,appSecret=process.env.META_APP_SECRET;
+ if(!appUrl||!secret||!token||!account||!appId||!appSecret)throw Error('Falta configuración del publicador');
+ const health=await checkInstagramHealth(appId,appSecret,token,account);
+ const {error:healthError}=await supabaseAdmin.from('instagram_settings').update({connection_status:health.status,connection_checked_at:new Date().toISOString()}).eq('id',true);
+ if(healthError)throw Error('No se pudo registrar el estado de conexión');
+ if(health.status!=='valid')return {status:'connection_'+health.status,reason:health.reason} as const;
  const content=options.manual&&options.date?await getSavedInstagramContent(supabaseAdmin,options.date):await prepareInstagramContent(supabaseAdmin,appUrl,secret);
  const store=new InstagramPublicationStore(supabaseAdmin,!!options.manual);
  const client=new InstagramClient(token,account);
- return {status:await publishCarousel(client,store,content.date,content.imageUrls,content.caption),date:content.date};
+ const status=await publishCarousel(client,store,content.date,content.imageUrls,content.caption);
+ if(status==='failed'&&/\((190|102)\)$/.test(store.lastError??'')){
+  const {error}=await supabaseAdmin.from('instagram_settings').update({connection_status:'invalid',connection_checked_at:new Date().toISOString()}).eq('id',true);
+  if(error)throw Error('No se pudo registrar la pérdida de conexión');
+ }
+ return {status,date:content.date};
 }
