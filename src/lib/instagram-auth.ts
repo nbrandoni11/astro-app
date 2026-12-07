@@ -1,34 +1,35 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import {randomBytes,timingSafeEqual} from 'node:crypto';
 type Requester=(url:string,init?:RequestInit)=>Promise<Response>;
-type OAuthConfig={appId:string;appSecret:string;redirectUri:string};
-export type InstagramToken={accessToken:string;expiresIn:number};
-
-export function newOAuthState():string {return randomBytes(32).toString('base64url')}
-export function validOAuthState(actual:string,expected:string):boolean {
- const a=Buffer.from(actual),b=Buffer.from(expected);return a.length>0&&a.length===b.length&&timingSafeEqual(a,b);
+export type UnifiedConfig={appId:string;appSecret:string;configId:string;redirectUri:string};
+export function newOAuthState(){return randomBytes(32).toString('base64url')}
+export function validOAuthState(actual:string,expected:string){const a=Buffer.from(actual),b=Buffer.from(expected);return a.length>0&&a.length===b.length&&timingSafeEqual(a,b)}
+export function instagramAuthorizationUrl(config:Pick<UnifiedConfig,'appId'|'configId'|'redirectUri'>,state:string){
+ if(!/^\d+$/.test(config.appId)||!/^\d+$/.test(config.configId)||!state||new URL(config.redirectUri).protocol!=='https:')throw Error('Invalid Unified Login configuration');
+ const url=new URL('https://www.facebook.com/v27.0/dialog/oauth');
+ url.search=new URLSearchParams({client_id:config.appId,config_id:config.configId,redirect_uri:config.redirectUri,response_type:'code',state}).toString();return url.toString();
 }
-export function instagramAuthorizationUrl(config:Pick<OAuthConfig,'appId'|'redirectUri'>,state:string):string {
- if(!/^\d+$/.test(config.appId)||!state||new URL(config.redirectUri).protocol!=='https:')throw new Error('Invalid Instagram OAuth configuration');
- const url=new URL('https://www.instagram.com/oauth/authorize');
- url.search=new URLSearchParams({client_id:config.appId,redirect_uri:config.redirectUri,response_type:'code',scope:'instagram_business_basic,instagram_business_content_publish',state}).toString();return url.toString();
+async function getJson(request:Requester,url:string,headers?:HeadersInit){
+ try{const response=await request(url,{headers,signal:AbortSignal.timeout(30000),cache:'no-store'});const data=await response.json();if(!response.ok||data.error)throw Error();return data}
+ catch{throw Error('Meta authorization request failed')}
 }
-async function json(request:Requester,url:string,init?:RequestInit):Promise<any>{
- try {const response=await request(url,{...init,signal:AbortSignal.timeout(30000)});const data=await response.json();if(!response.ok||data.error)throw Error();return data;}
- catch {throw new Error('Instagram authorization request failed');}
+export async function exchangeInstagramCode(config:UnifiedConfig,code:string,request:Requester=fetch):Promise<string>{
+ const url=new URL('https://graph.facebook.com/v27.0/oauth/access_token');
+ url.search=new URLSearchParams({client_id:config.appId,client_secret:config.appSecret,redirect_uri:config.redirectUri,code}).toString();
+ const result=await getJson(request,url.toString());
+ if(typeof result.access_token!=='string'||!result.access_token)throw Error('Invalid Meta token response');return result.access_token;
 }
-function token(data:any):InstagramToken {
- if(typeof data?.access_token!=='string'||!data.access_token||!Number.isFinite(data.expires_in)||data.expires_in<=0)throw new Error('Invalid Instagram token response');
- return {accessToken:data.access_token,expiresIn:data.expires_in};
+export async function inspectUnifiedToken(config:Pick<UnifiedConfig,'appId'|'appSecret'>,accessToken:string,request:Requester=fetch){
+ const url=new URL('https://graph.facebook.com/v27.0/debug_token');url.searchParams.set('input_token',accessToken);
+ const result=await getJson(request,url.toString(),{Authorization:`Bearer ${config.appId}|${config.appSecret}`});const data=result.data;
+ if(!data||typeof data.is_valid!=='boolean'||String(data.app_id)!==config.appId||!Array.isArray(data.scopes))throw Error('Invalid token metadata');
+ return {valid:data.is_valid,appId:String(data.app_id),type:typeof data.type==='string'?data.type:null,scopes:data.scopes as string[],expiresAt:typeof data.expires_at==='number'?data.expires_at:null,dataAccessExpiresAt:typeof data.data_access_expires_at==='number'?data.data_access_expires_at:null,granularScopes:Array.isArray(data.granular_scopes)?data.granular_scopes:[]};
 }
-export async function exchangeInstagramCode(config:OAuthConfig,code:string,request:Requester=fetch):Promise<InstagramToken & {userId:string}>{
- const form=new FormData();for(const [k,v] of Object.entries({client_id:config.appId,client_secret:config.appSecret,grant_type:'authorization_code',redirect_uri:config.redirectUri,code}))form.set(k,v);
- const result=await json(request,'https://api.instagram.com/oauth/access_token',{method:'POST',body:form});
- const entry=Array.isArray(result.data)&&result.data.length===1?result.data[0]:result;
- if(!entry?.access_token||!/^\d+$/.test(String(entry.user_id)))throw new Error('Invalid Instagram authorization response');
- const url=new URL('https://graph.instagram.com/access_token');url.search=new URLSearchParams({grant_type:'ig_exchange_token',client_secret:config.appSecret,access_token:entry.access_token}).toString();
- return {...token(await json(request,url.toString())),userId:String(entry.user_id)};
-}
-export async function refreshInstagramToken(accessToken:string,request:Requester=fetch):Promise<InstagramToken>{
- const url=new URL('https://graph.instagram.com/refresh_access_token');url.search=new URLSearchParams({grant_type:'ig_refresh_token',access_token:accessToken}).toString();
- return token(await json(request,url.toString()));
+export async function inspectUnifiedAccount(accessToken:string,accountId:string,request:Requester=fetch){
+ if(!/^\d+$/.test(accountId))throw Error('Invalid Instagram account ID');
+ const headers={Authorization:`Bearer ${accessToken}`};
+ const business=await getJson(request,'https://graph.facebook.com/v27.0/me?fields=client_business_id',headers);
+ const accounts=await getJson(request,'https://graph.facebook.com/v27.0/me/assigned_instagram_accounts?fields=id%2Cusername&limit=100',headers);
+ if(!Array.isArray(accounts.data))throw Error('Invalid assigned accounts response');
+ const found=accounts.data.find((x:any)=>String(x.id)===accountId);
+ return {businessId:typeof business.client_business_id==='string'?business.client_business_id:null,account:found?{id:String(found.id),username:String(found.username??'')}:null,moreAccounts:!!accounts.paging?.next};
 }

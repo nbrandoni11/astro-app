@@ -12,7 +12,9 @@ create table if not exists public.instagram_connection (
   id boolean primary key default true check (id),
   account_id text not null,
   encrypted_token text not null,
-  token_expires_at timestamptz not null,
+  token_expires_at timestamptz,
+  business_id text,
+  configuration_id text,
   token_issued_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

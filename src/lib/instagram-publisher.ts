@@ -1,4 +1,4 @@
-/** Instagram Login publishing primitives. This module does not schedule or enable publication. */
+/** Unified Login publishing primitives. This module does not schedule or enable publication. */
 export type ContainerStatus = 'IN_PROGRESS' | 'FINISHED' | 'ERROR' | 'EXPIRED' | 'PUBLISHED';
 export type InstagramRequest = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -9,12 +9,12 @@ export class InstagramError extends Error {
 }
 
 export class InstagramClient {
-  constructor(private readonly token: string, private readonly userId: string, private readonly version = 'v24.0', private readonly request: InstagramRequest = fetch) {
+  constructor(private readonly token: string, private readonly userId: string, private readonly version = 'v27.0', private readonly request: InstagramRequest = fetch) {
     if (!token || !/^\d+$/.test(userId) || !/^v\d+\.\d+$/.test(version)) throw new Error('Invalid Instagram configuration');
   }
 
   private async call(path: string, operation: string, params?: Record<string, string>, isPublish = false): Promise<Record<string, unknown>> {
-    const url = `https://graph.instagram.com/${this.version}/${path}`;
+    const url = `https://graph.facebook.com/${this.version}/${path}`;
     let response: Response;
     try {
       response = await this.request(url, { method: params ? 'POST' : 'GET', headers: { Authorization: `Bearer ${this.token}`, ...(params ? {'Content-Type':'application/x-www-form-urlencoded'} : {}) }, body: params ? new URLSearchParams(params) : undefined, signal: AbortSignal.timeout(30000) });

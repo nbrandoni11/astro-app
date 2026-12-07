@@ -16,7 +16,7 @@ const makeStore=()=>{
 test('publishes seven items once and excludes duplicates',async()=>{
   let item=0;let publishes=0;
   const request:typeof fetch=async (input,init)=>{
-    const url=String(input); const body=new URLSearchParams(String(init?.body));
+    const url=String(input); assert.equal(new URL(url).hostname,'graph.facebook.com'); const body=new URLSearchParams(String(init?.body));
     if(url.includes('media_publish')){publishes++;return Response.json({id:'900'})}
     if(url.includes('?fields=status_code'))return Response.json({status_code:'FINISHED'});
     if(body.get('media_type')==='CAROUSEL'){assert.equal(body.get('children')!.split(',').length,7);assert.equal(body.get('caption'),'caption');return Response.json({id:'800'})}

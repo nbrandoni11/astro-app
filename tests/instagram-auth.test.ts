@@ -1,22 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {exchangeInstagramCode,instagramAuthorizationUrl,newOAuthState,refreshInstagramToken,validOAuthState} from '../src/lib/instagram-auth';
-
-test('Instagram Login exchanges and refreshes server-side without logging secrets',async()=>{
- const state=newOAuthState();assert.ok(validOAuthState(state,state));assert.equal(validOAuthState(state,'other'),false);
- const config={appId:'123',appSecret:'secret',redirectUri:'https://example.test/callback'};
- const url=new URL(instagramAuthorizationUrl(config,state));assert.equal(url.searchParams.get('scope'),'instagram_business_basic,instagram_business_content_publish');
- let call=0;const mock:typeof fetch=async(input,init)=>{
-  const u=new URL(String(input));call++;
-  if(call===1){assert.equal(u.hostname,'api.instagram.com');assert.equal((init!.body as FormData).get('grant_type'),'authorization_code');return Response.json({data:[{user_id:'12345',access_token:'short'}]})}
-  if(call===2){assert.equal(u.searchParams.get('grant_type'),'ig_exchange_token');return Response.json({access_token:'long',expires_in:5184000})}
-  assert.equal(u.searchParams.get('grant_type'),'ig_refresh_token');return Response.json({access_token:'renewed',expires_in:5184000});
- };
- const t=await exchangeInstagramCode(config,'code',mock);assert.equal(t.userId,'12345');assert.equal(t.accessToken,'long');
- assert.equal((await refreshInstagramToken(t.accessToken,mock)).accessToken,'renewed');
+import {exchangeInstagramCode,instagramAuthorizationUrl,newOAuthState,inspectUnifiedToken,inspectUnifiedAccount,validOAuthState} from '../src/lib/instagram-auth';
+test('Unified Login uses configuration ID and Graph Facebook token inspection',async()=>{
+ const config={appId:'123',appSecret:'secret',configId:'456',redirectUri:'https://example.test/callback'};
+ const state=newOAuthState();assert.ok(validOAuthState(state,state));assert.equal(validOAuthState(state,'bad'),false);
+ const login=new URL(instagramAuthorizationUrl(config,state));assert.equal(login.searchParams.get('config_id'),'456');assert.equal(login.hostname,'www.facebook.com');
+ let calls=0;const request:typeof fetch=async(input,init)=>{const u=new URL(String(input));assert.equal(u.hostname,'graph.facebook.com');calls++;
+  if(calls===1){assert.equal(u.pathname,'/v27.0/oauth/access_token');return Response.json({access_token:'fake'})}
+  assert.equal(u.pathname,'/v27.0/debug_token');assert.equal((init!.headers as Record<string,string>).Authorization,'Bearer 123|secret');return Response.json({data:{is_valid:true,app_id:'123',scopes:['instagram_basic','instagram_content_publish'],expires_at:123456}})};
+ const token=await exchangeInstagramCode(config,'test-code',request);const metadata=await inspectUnifiedToken(config,token,request);
+ assert.equal(metadata.valid,true);assert.equal(metadata.expiresAt,123456);assert.ok(metadata.scopes.includes('instagram_content_publish'));
 });
-
-test('rejects malformed tokens without echoing API secrets',async()=>{
- const mock:typeof fetch=async()=>Response.json({error:{message:'secret'}} ,{status:400});
- await assert.rejects(()=>refreshInstagramToken('secret',mock),/Instagram authorization request failed/);
+test('reads the business and assigned Instagram account without publishing',async()=>{
+ const request:typeof fetch=async(input,init)=>{assert.equal((init!.headers as Record<string,string>).Authorization,'Bearer fake');return String(input).includes('assigned_instagram_accounts')?Response.json({data:[{id:'1234',username:'account'}]}):Response.json({client_business_id:'5678'})};
+ const result=await inspectUnifiedAccount('fake','1234',request);assert.equal(result.businessId,'5678');assert.equal(result.account?.id,'1234');
+});
+test('does not expose server errors or secrets',async()=>{
+ await assert.rejects(()=>inspectUnifiedToken({appId:'123',appSecret:'secret'},'secret',async()=>Response.json({error:{message:'secret'}},{status:400})),/Meta authorization request failed/);
 });
