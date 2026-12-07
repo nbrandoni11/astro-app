@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const type = request.nextUrl.searchParams.get("type") as EmailOtpType | null;
 
-  const response = NextResponse.redirect(`${origin}${process.env.VERCEL_ENV === 'preview' ? '/panel/instagram' : '/panel'}`);
+  const response = NextResponse.redirect(`${origin}/panel`);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -147,7 +147,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=no_session`);
   }
 
-  if (process.env.VERCEL_ENV !== 'preview') await ensureProfileIsLinked(user);
+  await ensureProfileIsLinked(user);
 
   return response;
 }

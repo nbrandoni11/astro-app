@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "tsx scripts/instagram-prepare-preview.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "build:cities": "tsx scripts/build-cities.ts"
