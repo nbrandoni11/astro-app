@@ -38,6 +38,7 @@ export default async function PanelPage() {
 
   const access=subscriptionAccess(profile);
   const isActive=access.allowed;
+  const instagramAdmin=(process.env.INSTAGRAM_ADMIN_USER_IDS??'').split(',').map(id=>id.trim()).filter(Boolean).includes(user.id);
 
   // Fetch the latest horoscope
   const { data: horoscope } = await supabase
@@ -94,6 +95,7 @@ export default async function PanelPage() {
 
         <nav className={styles.sectionNav} aria-label="Mi cuenta">
           <a href="#carta-natal">Carta natal</a><a href="#revolucion-solar">Revolución solar</a><a href="#ubicacion">Residencia y viajes</a>
+          {instagramAdmin&&<a href="/panel/instagram">Instagram</a>}
         </nav>
         {/* Subscription status */}
         <div className={styles.card}>
