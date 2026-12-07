@@ -7,7 +7,7 @@ import {checkInstagramHealth} from './instagram-token-health';
 
 /** This function cannot submit to Meta unless an explicit server-side approval is set. */
 export async function runInstagramWorker(options:{manual?:boolean;now?:Date;date?:string;request?:typeof fetch}={}){
- if(process.env.INSTAGRAM_PUBLISH_APPROVED!=='true'||(process.env.VERCEL_ENV!=='production'&&process.env.INSTAGRAM_INTERNAL_RUNNER!=='true'))return {status:'disabled'} as const;
+ if(process.env.INSTAGRAM_PUBLISH_APPROVED!=='true'||process.env.VERCEL_ENV!=='production')return {status:'disabled'} as const;
  const {data:settings,error}=await supabaseAdmin.from('instagram_settings').select('enabled,publish_time,timezone').eq('id',true).single();
  if(error||!settings)throw Error('No se pudo consultar la configuración');
  if(!options.manual&&!instagramDue(settings,options.now??new Date()))return {status:'not_due'} as const;

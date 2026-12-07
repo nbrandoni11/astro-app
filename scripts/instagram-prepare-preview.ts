@@ -24,6 +24,9 @@ async function main(){
   await writeFile(join(dir,`${String(i+1).padStart(2,'0')}.jpg`),bytes);
  }
  await writeFile(join(dir,'caption.txt'),prepared.caption,'utf8');
+ const {data,error}=await supabaseAdmin.from('instagram_daily_content').select('horoscope').eq('content_date',prepared.date).single();
+ if(error||!data?.horoscope?.usage)throw Error('Uso de tokens no disponible');
+ await writeFile(join(dir,'usage.json'),JSON.stringify({model:data.horoscope.model,usage:data.horoscope.usage}),'utf8');
  console.log('Instagram: siete imágenes y caption preparados; publicación desactivada.');
 }
 main().catch(()=>{console.error('Error preparando Instagram en Preview; no reintentar sin revisar el estado.');process.exitCode=1});

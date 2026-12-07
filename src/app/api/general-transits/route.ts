@@ -710,7 +710,7 @@ La estructura debe ser exactamente:
         // 7. RESPUESTA
         // --------------------------------------------------
 
-        const payload = { ok:true, date:argentinaDate, sky:generalSky, aspects, horoscope:response.output_text };
+        const payload = { ok:true, date:argentinaDate, sky:generalSky, aspects, horoscope:response.output_text, usage:response.usage, model:response.model };
         const parsed = JSON.parse(response.output_text);
         if (!["sinopsis","general","amor","trabajo_dinero","bienestar","consejo","caption"].every(k => typeof parsed[k] === "string" && parsed[k].trim())) throw Error("Horóscopo general incompleto");
         const { data: saved, error: saveError } = await supabaseAdmin.from("instagram_daily_content").update({ status:"ready", horoscope:payload, updated_at:new Date().toISOString(),last_error:null }).eq("content_date",argentinaDate).eq("claim_token",token).select("content_date").maybeSingle();
