@@ -1,15 +1,19 @@
 # Instagram: despliegue, recuperación y reversión
 
-**No activar ni publicar sin autorización explícita.** Este procedimiento no sustituye la prueba integral en Supabase aislado ni la revisión humana de la primera publicación.
+**No aplicar migraciones, activar ni publicar sin autorización explícita.** Se utilizará el proyecto Supabase existente. La validación con escrituras en ese proyecto requiere aprobación previa, incluso para datos de prueba.
 
 ## Antes de desplegar
 
-1. En un entorno Supabase separado, aplicar la migración de Instagram; verificar RLS, autenticación de administradores, bucket privado y acceso a URLs firmadas desde una red externa sin sesión. Verificar imágenes JPEG, siete placas y vencimiento de enlaces sin registrar URLs firmadas.
+1. Antes de cualquier cambio, verificar un respaldo reciente recuperable y el procedimiento de restauración en Supabase. Revisar la migración y confirmar ausencia de colisiones de nombres. Tras aprobación expresa, aplicarla en el proyecto existente; comprobar RLS, autenticación de administradores, bucket privado y acceso a URLs firmadas desde una red externa sin sesión. Verificar imágenes JPEG, siete placas y vencimiento de enlaces sin registrar URLs firmadas.
 2. Probar panel, generación persistida, reintentos, horario, zona horaria, simulación de API y recuperación de estados `uncertain`. Verificar que el contenido de ejemplo no contiene datos reales y que no se llama a Meta para publicar.
 3. Confirmar cuenta, permisos `instagram_basic` y `instagram_content_publish`, tipo, validez, vencimiento y cuenta asignada mediante el diagnóstico. Un valor 0 de Meta no evita revocaciones. Confirmar la configuración exacta de `APP_URL` y UUID de la persona autorizada; el control de origen exige coincidencia exacta.
 4. Revisar el contenido del primer carrusel y caption (límite 2.200 caracteres); la generación usa la misma llamada que el horóscopo. Mantener `INSTAGRAM_PUBLISH_APPROVED` sin definir o en `false`, y el ajuste `instagram_settings.enabled=false`. No habilitar `INSTAGRAM_CLOUD_CRON_ENABLED`.
 
 ## Despliegue controlado, sólo con aprobación
+
+### Respaldo y precondición de recuperación
+
+Consultar **Database → Backups** en el proyecto existente y registrar fecha y estado del punto recuperable, sin iniciar restauración. Si no hay uno disponible, preparar una exportación lógica de roles, esquema y datos con `supabase db dump` según https://supabase.com/docs/guides/deployment/going-into-prod y https://supabase.com/docs/reference/cli/supabase-db-dump; proteger el archivo como información privada, guardarlo fuera del proyecto y comprobar su restauración en una base independiente. Un dump no incluye archivos de Storage; respaldarlos por separado. No afirmar que existe recuperación hasta verificarla. La CLI puede requerir Docker o acceso PostgreSQL; sin ellos, el respaldo queda bloqueado. No contratar PITR ni restaurar producción sin autorización.
 
 1. Registrar commit, despliegue de producción anterior y estado de controles. Respaldar la base y verificar recuperación. Aplicar la migración revisada por el procedimiento habitual de Supabase, sin tocar tablas personalizadas, suscripciones o WhatsApp.
 2. Configurar las variables existentes requeridas en el entorno correspondiente, sin copiar valores a registros: `APP_URL`, `CRON_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `META_APP_ID`, `META_APP_SECRET`, `META_ACCESS_TOKEN`, `INSTAGRAM_ACCOUNT_ID`, `INSTAGRAM_ADMIN_USER_IDS`. Todas las credenciales son privadas. No se requiere OAuth ni callback para importar manualmente el token existente.

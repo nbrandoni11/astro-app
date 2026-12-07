@@ -10,17 +10,6 @@ create table if not exists public.instagram_settings (
 );
 insert into public.instagram_settings (id) values (true) on conflict do nothing;
 
-create table if not exists public.instagram_connection (
-  id boolean primary key default true check (id),
-  account_id text not null,
-  encrypted_token text not null,
-  token_expires_at timestamptz,
-  business_id text,
-  configuration_id text,
-  token_issued_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
 create table if not exists public.instagram_daily_content (
   content_date date primary key,
   status text not null default 'pending' check (status in ('pending','generating','ready','failed')),
@@ -49,10 +38,9 @@ create table if not exists public.instagram_publications (
 );
 
 alter table public.instagram_settings enable row level security;
-alter table public.instagram_connection enable row level security;
 alter table public.instagram_daily_content enable row level security;
 alter table public.instagram_publications enable row level security;
-revoke all on public.instagram_settings, public.instagram_connection, public.instagram_daily_content, public.instagram_publications from anon, authenticated;
+revoke all on public.instagram_settings, public.instagram_daily_content, public.instagram_publications from anon, authenticated;
 
 -- Signed URLs are issued by the server only. Never make this bucket public.
 insert into storage.buckets (id, name, public)
