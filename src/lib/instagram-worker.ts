@@ -6,8 +6,8 @@ import {InstagramPublicationStore} from './instagram-store';
 import {checkInstagramHealth} from './instagram-token-health';
 
 /** This function cannot submit to Meta unless an explicit server-side approval is set. */
-export async function runInstagramWorker(options:{manual?:boolean;now?:Date;date?:string}={}){
- if(process.env.INSTAGRAM_PUBLISH_APPROVED!=='true'||process.env.VERCEL_ENV!=='production')return {status:'disabled'} as const;
+export async function runInstagramWorker(options:{manual?:boolean;now?:Date;date?:string;request?:typeof fetch}={}){
+ if(process.env.INSTAGRAM_PUBLISH_APPROVED!=='true'||(process.env.VERCEL_ENV!=='production'&&process.env.INSTAGRAM_INTERNAL_RUNNER!=='true'))return {status:'disabled'} as const;
  const {data:settings,error}=await supabaseAdmin.from('instagram_settings').select('enabled,publish_time,timezone').eq('id',true).single();
  if(error||!settings)throw Error('No se pudo consultar la configuración');
  if(!options.manual&&!instagramDue(settings,options.now??new Date()))return {status:'not_due'} as const;
@@ -17,7 +17,7 @@ export async function runInstagramWorker(options:{manual?:boolean;now?:Date;date
  const {error:healthError}=await supabaseAdmin.from('instagram_settings').update({connection_status:health.status,connection_checked_at:new Date().toISOString()}).eq('id',true);
  if(healthError)throw Error('No se pudo registrar el estado de conexión');
  if(health.status!=='valid')return {status:'connection_'+health.status,reason:health.reason} as const;
- const content=options.manual&&options.date?await getSavedInstagramContent(supabaseAdmin,options.date):await prepareInstagramContent(supabaseAdmin,appUrl,secret);
+ const content=options.manual&&options.date?await getSavedInstagramContent(supabaseAdmin,options.date):await prepareInstagramContent(supabaseAdmin,appUrl,secret,options.request);
  const store=new InstagramPublicationStore(supabaseAdmin,!!options.manual);
  const client=new InstagramClient(token,account);
  const status=await publishCarousel(client,store,content.date,content.imageUrls,content.caption);
