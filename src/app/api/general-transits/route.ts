@@ -479,7 +479,7 @@ La astrología determina el contenido.
 
 Pero NO aparece explícitamente en las placas.
 
-Toda la explicación astrológica queda exclusivamente para "caption".
+No es necesario incluir explicaciones astrológicas técnicas en el caption.
 
 ==================================================
 ESTILO DE LAS PLACAS
@@ -602,45 +602,11 @@ NIVEL 2 — CAPTION
 
 Generá además "caption".
 
-Este texto acompaña el post.
-
-Acá SÍ explicá la astrología detrás de las placas.
-
-Debe ser:
-
-- preciso;
-- comprensible;
-- interesante;
-- explicativo;
-- escrito completamente en español.
-
-No menciones orbes.
-
-==================================================
-ESTRUCTURA DEL CAPTION
-==================================================
-
-Abrí con una ${opening} original, relacionada con el clima real del día; evitá fórmulas repetidas.
-
-Indicá la fecha y explicá brevemente el clima astrológico dominante.
-
-AMOR Y VÍNCULOS
-
-Explicá qué configuraciones fundamentan la lectura de vínculos.
-
-TRABAJO Y DINERO
-
-Explicá qué configuraciones fundamentan la lectura de trabajo, proyectos y dinero.
-
-BIENESTAR
-
-Explicá qué configuraciones fundamentan la lectura de bienestar.
-
-ASPECTOS DESTACADOS
-
-Seleccioná los aspectos más relevantes.
-
-Explicalos brevemente y de manera comprensible.
+Escribí entre 400 y 700 caracteres, incluidos espacios y enlace, en español natural.
+Abrí con una ${opening} atractiva y original vinculada al clima del día.
+Sumá una reflexión concreta que complemente las placas sin repetirlas.
+Invitá naturalmente a deslizar, guardar o interactuar: ${action}.
+Mencioná idastral.com de manera sutil y variada. No enumeres aspectos astrológicos técnicos.
 
 ==================================================
 REGLAS DEL CAPTION
@@ -664,7 +630,7 @@ REGLAS DEL CAPTION
 - Mencioná idastral.com de forma breve y natural cuando encaje, sin convertir el texto en publicidad.
 - No promociones servicios personalizados por WhatsApp ni menciones Twilio.
 - Evitá frases genéricas, repetitivas, exceso de hashtags y lenguaje excesivamente comercial.
-- El caption completo debe tener como máximo 2.200 caracteres, incluyendo espacios y enlaces.
+- El caption completo debe tener entre 400 y 700 caracteres, incluyendo espacios y enlaces.
 
 Antes de responder, verificá internamente:
 
@@ -713,6 +679,8 @@ La estructura debe ser exactamente:
         const payload = { ok:true, date:argentinaDate, sky:generalSky, aspects, horoscope:response.output_text, usage:response.usage, model:response.model };
         const parsed = JSON.parse(response.output_text);
         if (!["sinopsis","general","amor","trabajo_dinero","bienestar","consejo","caption"].every(k => typeof parsed[k] === "string" && parsed[k].trim())) throw Error("Horóscopo general incompleto");
+        const captionLength=Array.from(parsed.caption.trim()).length;
+        if(captionLength<400||captionLength>700)throw Error('Caption fuera de longitud');
         const { data: saved, error: saveError } = await supabaseAdmin.from("instagram_daily_content").update({ status:"ready", horoscope:payload, updated_at:new Date().toISOString(),last_error:null }).eq("content_date",argentinaDate).eq("claim_token",token).select("content_date").maybeSingle();
         if (saveError || !saved) throw Error("No se pudo guardar el horóscopo diario");
         return NextResponse.json(payload);

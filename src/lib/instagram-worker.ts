@@ -4,10 +4,12 @@ import {prepareInstagramContent,getSavedInstagramContent} from './instagram-cont
 import {InstagramClient,publishCarousel} from './instagram-publisher';
 import {InstagramPublicationStore} from './instagram-store';
 import {checkInstagramHealth} from './instagram-token-health';
+import {localDate} from './location-time';
 
 /** This function cannot submit to Meta unless an explicit server-side approval is set. */
 export async function runInstagramWorker(options:{manual?:boolean;now?:Date;date?:string;request?:typeof fetch}={}){
  if(process.env.INSTAGRAM_PUBLISH_APPROVED!=='true'||process.env.VERCEL_ENV!=='production')return {status:'disabled'} as const;
+ const deadline=Date.now()+240000;
  const {data:settings,error}=await supabaseAdmin.from('instagram_settings').select('enabled,publish_time,timezone').eq('id',true).single();
  if(error||!settings)throw Error('No se pudo consultar la configuración');
  if(!options.manual&&!instagramDue(settings,options.now??new Date()))return {status:'not_due'} as const;
@@ -17,10 +19,18 @@ export async function runInstagramWorker(options:{manual?:boolean;now?:Date;date
  const {error:healthError}=await supabaseAdmin.from('instagram_settings').update({connection_status:health.status,connection_checked_at:new Date().toISOString()}).eq('id',true);
  if(healthError)throw Error('No se pudo registrar el estado de conexión');
  if(health.status!=='valid')return {status:'connection_'+health.status,reason:health.reason} as const;
- const content=options.manual&&options.date?await getSavedInstagramContent(supabaseAdmin,options.date):await prepareInstagramContent(supabaseAdmin,appUrl,secret,options.request);
+ const date=options.manual&&options.date?options.date:localDate(options.now??new Date(),'America/Argentina/Buenos_Aires');
+ const {data:existing,error:existingError}=await supabaseAdmin.from('instagram_daily_content').select('status,assets_status').eq('content_date',date).maybeSingle();
+ if(existingError)throw Error('No se pudo consultar el lote');
+ if(existing?.status!=='ready'||existing.assets_status!=='ready'){
+  if(options.manual)throw Error('Contenido guardado no disponible');
+  await prepareInstagramContent(supabaseAdmin,appUrl,secret,options.request);
+  return {status:'prepared'} as const;
+ }
+ const content=await getSavedInstagramContent(supabaseAdmin,date);
  const store=new InstagramPublicationStore(supabaseAdmin,!!options.manual);
  const client=new InstagramClient(token,account);
- const status=await publishCarousel(client,store,content.date,content.imageUrls,content.caption);
+ const status=await publishCarousel(client,store,content.date,content.imageUrls,content.caption,deadline);
  if(status==='failed'&&/\((190|102)\)$/.test(store.lastError??'')){
   const {error}=await supabaseAdmin.from('instagram_settings').update({connection_status:'invalid',connection_checked_at:new Date().toISOString()}).eq('id',true);
   if(error)throw Error('No se pudo registrar la pérdida de conexión');

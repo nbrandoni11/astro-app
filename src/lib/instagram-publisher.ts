@@ -69,25 +69,30 @@ export interface PublicationStore {
 }
 
 /** Never retry an ambiguous media_publish. An uncertain result requires reconciliation. */
-export async function publishCarousel(client: InstagramClient, store: PublicationStore, date: string, imageUrls: string[], caption: string): Promise<'published'|'skipped'|'retry'|'failed'|'uncertain'> {
+export async function publishCarousel(client: InstagramClient, store: PublicationStore, date: string, imageUrls: string[], caption: string, deadline=Infinity): Promise<'published'|'skipped'|'retry'|'failed'|'uncertain'> {
   if (imageUrls.length !== 7) throw new Error('Expected seven images');
   if (!await store.claim(date)) return 'skipped';
   let publishing = false;
   try {
+    const checkDeadline=()=>{if(Date.now()>=deadline)throw new InstagramError('deadline',undefined,true)};
     let carousel=store.getContainer?.()??null;
     if(!carousel){
       const children: string[] = [];
-      for (const url of imageUrls) children.push(await client.createItem(url));
+      for (const url of imageUrls) {checkDeadline();children.push(await client.createItem(url));}
+      checkDeadline();
       carousel = await client.createCarousel(children, caption);
       await store.saveContainer?.(date,carousel);
     }
+    checkDeadline();
     const state = await client.status(carousel);
     if (state === 'IN_PROGRESS') throw new InstagramError('processing', undefined, true);
     if (state === 'PUBLISHED') { publishing=true; await store.markPublishing(date,carousel); throw new InstagramError('already-published',undefined,false,true); }
     if (state === 'ERROR'||state === 'EXPIRED') await store.clearContainer?.(date);
     if (state !== 'FINISHED') throw new InstagramError('processing', undefined, false);
+    checkDeadline();
     await store.markPublishing(date, carousel);
     publishing = true;
+    if(Date.now()>=deadline)throw new InstagramError('deadline',undefined,false,true);
     const mediaId = await client.publish(carousel);
     await store.markPublished(date, mediaId);
     return 'published';

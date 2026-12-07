@@ -64,3 +64,16 @@ test('resumes the same pending carousel instead of creating it again',async()=>{
  assert.equal(await publishCarousel(client,store,'2026-12-06',images,'caption'),'published');
  assert.equal(creates,7);assert.equal(publishes,1);
 });
+
+test('an exhausted time budget retries safely without contacting Meta',async()=>{
+ let calls=0;const s=makeStore();const client=new InstagramClient('fake','123','v27.0',async()=>{calls++;return Response.json({id:'1'})});
+ assert.equal(await publishCarousel(client,s.store,'2026-12-07',images,'caption',Date.now()-1),'retry');
+ assert.equal(calls,0);assert.equal(s.getState(),'retry');
+});
+
+test('an interruption after marking publishing is uncertain and cannot be retried',async()=>{
+ let state='pending',publishes=0;const old=Date.now;let now=100;
+ const store:PublicationStore={async claim(){if(state!=='pending')return false;state='preparing';return true},getContainer(){return '800'},async markPublishing(){state='publishing';now=201},async markPublished(){state='published'},async markFailure(_d,s){state=s}};
+ const client=new InstagramClient('fake','123','v27.0',async(input)=>{if(String(input).includes('media_publish'))publishes++;return Response.json({status_code:'FINISHED'})});
+ try{Date.now=()=>now;assert.equal(await publishCarousel(client,store,'2026-12-07',images,'caption',200),'uncertain');assert.equal(await publishCarousel(client,store,'2026-12-07',images,'caption',200),'skipped');assert.equal(publishes,0)}finally{Date.now=old}
+});
