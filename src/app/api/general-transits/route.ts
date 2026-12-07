@@ -334,6 +334,11 @@ export async function GET(req: Request) {
         // 5. GENERAR CONTENIDO
         // --------------------------------------------------
 
+        const editorialDay = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+        const openings = ["pregunta reflexiva", "observación cotidiana concreta", "contraste entre dos posibilidades", "invitación a reconocer una sensación", "idea práctica para el día", "escena cotidiana breve", "perspectiva que invite a reflexionar"];
+        const actions = ["invitar a comentar una reflexión", "sugerir guardar la publicación para volver a ella", "invitar a compartirla con alguien a quien pueda servirle", "invitar a seguir la cuenta para explorar el cielo cada día", "proponer una pregunta para conversar en comunidad", "sugerir guardar una idea útil del carrusel", "invitar a compartir una experiencia relacionada"];
+        const opening = openings[editorialDay % openings.length];
+        const action = actions[editorialDay % actions.length];
         const prompt = `
 Sos un astrólogo profesional especializado en astrología occidental tropical y un excelente comunicador.
 
@@ -610,9 +615,9 @@ No menciones orbes.
 ESTRUCTURA DEL CAPTION
 ==================================================
 
-EL CIELO DE HOY · ${String(day).padStart(2, "0")}.${String(month).padStart(2, "0")}.${year}
+Abrí con una ${opening} original, relacionada con el clima real del día; evitá fórmulas repetidas.
 
-Un párrafo breve explicando el clima astrológico dominante.
+Indicá la fecha y explicá brevemente el clima astrológico dominante.
 
 AMOR Y VÍNCULOS
 
@@ -649,9 +654,12 @@ REGLAS DEL CAPTION
 - Priorizá los aspectos más relevantes.
 - Evitá una lista mecánica.
 - Explicá qué significa la configuración que mencionás.
-- No agregues hashtags.
-- No agregues llamadas a la acción.
-- No promociones ningún producto.
+- Priorizá valor astrológico concreto que invite a volver a leer el cielo cada día.
+- Cerrá con una única llamada a la acción, natural y pertinente: ${action}. No prometas resultados ni presiones a interactuar.
+- Mencioná idastral.com de forma breve y natural cuando encaje, sin convertir el texto en publicidad.
+- No promociones servicios personalizados por WhatsApp ni menciones Twilio.
+- Evitá frases genéricas, repetitivas, exceso de hashtags y lenguaje excesivamente comercial.
+- El caption completo debe tener como máximo 2.200 caracteres, incluyendo espacios y enlaces.
 
 Antes de responder, verificá internamente:
 
