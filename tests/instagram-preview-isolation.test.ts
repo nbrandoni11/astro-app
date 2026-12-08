@@ -14,3 +14,9 @@ test('Preview denies generation, publication and administration routes',async()=
   const custom=await middleware(new NextRequest('https://preview.example.test/instagram-preview'));assert.equal(custom.status,404);
  }finally{if(old===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=old;}
 });
+
+test('development sample assets are not public in production',async()=>{
+ const old=process.env.VERCEL_ENV;process.env.VERCEL_ENV='production';
+ try{assert.equal((await middleware(new NextRequest('https://www.idastral.com/instagram-preview-sample/00-portada.jpg'))).status,404)}
+ finally{if(old===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=old}
+});

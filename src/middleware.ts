@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
+    // Sample assets committed during development must not become publicly accessible.
+    if (request.nextUrl.pathname.startsWith("/instagram-preview-sample/")) return new NextResponse("Not found", { status: 404 });
     // Branch previews inherit the project's existing database credentials. Until a
     // separate preview database exists, expose only the read-only diagnostic.
     if (process.env.VERCEL_ENV === "preview") {
