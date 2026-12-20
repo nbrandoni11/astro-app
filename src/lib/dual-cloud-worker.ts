@@ -7,6 +7,7 @@ import {InstagramClient,publishCarousel} from './instagram-publisher';
 import {InstagramPublicationStore} from './instagram-store';
 import {checkInstagramHealth} from './instagram-token-health';
 import {runDualCarouselSchedule} from './dual-carousel-worker';
+import {dualStartAllowed} from './dual-carousel-schedule';
 import {assertTextIntegrity} from './text-integrity';
 
 /** Opt-in only. Does not configure or enable scheduler flags. */
@@ -14,6 +15,7 @@ export async function runDualCloudWorker(options:{now?:Date;request?:typeof fetc
  if(process.env.ID_ASTRAL_DUAL_ENABLED!=='true'||process.env.ID_ASTRAL_ZODIAC_COMBINED!=='true'||process.env.INSTAGRAM_PUBLISH_APPROVED!=='true'||process.env.VERCEL_ENV!=='production')return {status:'disabled'};
  const {data:settings,error}=await supabaseAdmin.from('instagram_settings').select('enabled').eq('id',true).single();if(error||!settings?.enabled)return {status:'disabled'};
  const now=options.now??new Date(),date=localDate(now,'America/Argentina/Buenos_Aires');
+ if(!dualStartAllowed(date,process.env.ID_ASTRAL_DUAL_START_DATE))return {status:'not_started'};
  const appUrl=process.env.APP_URL,secret=process.env.CRON_SECRET;
  if(!appUrl||!secret)throw Error('Preparation configuration missing');
  return runDualCarouselSchedule(now,{
