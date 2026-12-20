@@ -1,1 +1,4 @@
-{}
+{
+  "buildCommand": "node scripts/safe-preview-build.cjs",
+  "installCommand": "npm ci --ignore-scripts --no-audit --no-fund"
+}
