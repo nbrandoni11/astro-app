@@ -1,0 +1,12 @@
+name: Instagram trigger readiness
+on: push
+permissions: {}
+jobs:
+  secret-presence:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check credential availability without displaying it
+        env:
+          TRIGGER: ${{ secrets.INSTAGRAM_TRIGGER_SECRET }}
+        run: |
+          if [ -n "$TRIGGER" ]; then echo "TRIGGER_AVAILABLE"; else echo "TRIGGER_MISSING"; fi
