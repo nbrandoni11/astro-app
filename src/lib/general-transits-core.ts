@@ -1,3 +1,6 @@
+import {calculateDailySky} from './daily-sky';
+import {combinedPrompt,parseCombinedIndependent} from './zodiac-combined';
+import {estimateMiniCost} from './openai-cost';
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import { randomUUID } from "node:crypto";
@@ -58,6 +61,8 @@ export async function generateGeneralTransits(req: Request, instagram = false) {
     let supabaseAdmin: typeof import("@/lib/supabase-admin").supabaseAdmin | undefined;
     let claimedDate: string | undefined;
     let claimToken: string | undefined;
+    const combinedEnabled=instagram && process.env.ID_ASTRAL_ZODIAC_COMBINED==='true';
+    let cached:any;
     try {
         // Fecha actual de Argentina
         const argentinaDate = new Date().toLocaleDateString(
@@ -75,6 +80,8 @@ export async function generateGeneralTransits(req: Request, instagram = false) {
         const { data: existing, error: readError } = await supabaseAdmin.from("instagram_daily_content").select("status,horoscope").eq("content_date", argentinaDate).single();
         if (readError) throw readError;
         if (existing.status === "ready" && existing.horoscope) return NextResponse.json(existing.horoscope);
+        cached=combinedEnabled ? existing.horoscope?.generation_raw : undefined;
+        if(combinedEnabled&&!cached&&['generating','failed'].includes(existing.status))return NextResponse.json({ok:false,error:'Previous generation requires review'},{status:409});
         // One explicitly authorized Preview attempt. Never retry an ambiguous OpenAI call.
         if (process.env.VERCEL_ENV === 'preview' && existing.status !== 'pending') return NextResponse.json({ok:false,error:'La generación de Preview ya fue intentada; requiere revisión.'},{status:409});
         const token = randomUUID();
@@ -98,6 +105,7 @@ export async function generateGeneralTransits(req: Request, instagram = false) {
         // 1. OBTENER POSICIONES PLANETARIAS
         // --------------------------------------------------
 
+        const {generalSky,aspects} = cached ? {generalSky:cached.sky,aspects:cached.aspects} : await (async () => {
         const astroResponse = await fetch(
             "https://json.astrologyapi.com/v1/planets/tropical",
             {
@@ -130,115 +138,8 @@ export async function generateGeneralTransits(req: Request, instagram = false) {
             );
         }
 
-        // --------------------------------------------------
-        // 2. NORMALIZAR CIELO GENERAL
-        // --------------------------------------------------
-
-        const generalSky = planets
-            .filter(
-                (p: any) =>
-                    p.name !== "Ascendant"
-            )
-            .map((p: any) => ({
-                planet: p.name,
-                sign: p.sign,
-                degree: p.normDegree,
-                fullDegree: p.fullDegree,
-                retrograde:
-                    p.isRetro === "true",
-            }));
-
-        // --------------------------------------------------
-        // 3. CALCULAR ASPECTOS
-        // --------------------------------------------------
-
-        const aspectDefinitions = [
-            {
-                name: "Conjunction",
-                angle: 0,
-                orb: 6,
-            },
-            {
-                name: "Opposition",
-                angle: 180,
-                orb: 6,
-            },
-            {
-                name: "Trine",
-                angle: 120,
-                orb: 5,
-            },
-            {
-                name: "Square",
-                angle: 90,
-                orb: 5,
-            },
-            {
-                name: "Sextile",
-                angle: 60,
-                orb: 4,
-            },
-        ];
-
-        const aspects: any[] = [];
-
-        for (
-            let i = 0;
-            i < generalSky.length;
-            i++
-        ) {
-            for (
-                let j = i + 1;
-                j < generalSky.length;
-                j++
-            ) {
-                const p1 = generalSky[i];
-                const p2 = generalSky[j];
-
-                let distance = Math.abs(
-                    p1.fullDegree -
-                    p2.fullDegree
-                );
-
-                if (distance > 180) {
-                    distance =
-                        360 - distance;
-                }
-
-                for (
-                    const aspect
-                    of aspectDefinitions
-                ) {
-                    const orb = Math.abs(
-                        distance -
-                        aspect.angle
-                    );
-
-                    if (
-                        orb <= aspect.orb
-                    ) {
-                        aspects.push({
-                            planet1:
-                                p1.planet,
-
-                            planet2:
-                                p2.planet,
-
-                            aspect:
-                                aspect.name,
-
-                            // Se conserva internamente.
-                            // Sirve para medir importancia.
-                            orb: Number(
-                                orb.toFixed(2)
-                            ),
-                        });
-
-                        break;
-                    }
-                }
-            }
-        }
+        return calculateDailySky(planets);
+        })();
 
         // --------------------------------------------------
         // 4. CREAR DATOS ASTROLÓGICOS YA FORMATEADOS
@@ -721,22 +622,19 @@ La estructura debe ser exactamente:
         // 6. OPENAI
         // --------------------------------------------------
 
-        const response =
-            await (instagram ? new OpenAI({apiKey: process.env.OPENAI_API_KEY, maxRetries: 0}) : openai).responses.create({
-                model: "gpt-5.4-mini",
-                input: prompt,
-            });
-
-        // --------------------------------------------------
-        // 7. RESPUESTA
-        // --------------------------------------------------
-
+        let raw = cached;
+        if(!raw){
+          const response=await (instagram ? new OpenAI({apiKey:process.env.OPENAI_API_KEY,maxRetries:0}) : openai).responses.create({model:'gpt-5.4-mini',input:combinedEnabled?combinedPrompt(prompt,generalSky,aspects):prompt});
+          raw={output_text:response.output_text,response,sky:generalSky,aspects,usage:response.usage,model:response.model};
+          if(combinedEnabled){const {data:checkpoint,error:checkpointError}=await supabaseAdmin!.from('instagram_daily_content').update({horoscope:{generation_raw:raw},updated_at:new Date().toISOString()}).eq('content_date',argentinaDate).eq('claim_token',claimToken!).select('content_date').maybeSingle();if(checkpointError||!checkpoint)throw Error('Could not save response');}
+        }
         if (instagram) {
-        const payload = { ok:true, date:argentinaDate, sky:generalSky, aspects, horoscope:response.output_text, usage:response.usage, model:response.model };
-        const parsed = JSON.parse(response.output_text);
-        if (!["sinopsis","general","amor","trabajo_dinero","bienestar","consejo","caption"].every(k => typeof parsed[k] === "string" && parsed[k].trim())) throw Error("Horóscopo general incompleto");
-        const captionLength=Array.from(parsed.caption.trim()).length;
-        if(captionLength<400||captionLength>700)throw Error('Caption fuera de longitud');
+        const combined=combinedEnabled?parseCombinedIndependent(raw.output_text,generalSky,aspects):undefined;
+        const generalText=combined?JSON.stringify(combined.general):raw.output_text;
+        const parsed=JSON.parse(generalText);
+        if (!['sinopsis','general','amor','trabajo_dinero','bienestar','consejo','caption'].every(k=>typeof parsed[k]==='string'&&parsed[k].trim()))throw Error('General content incomplete');
+        const captionLength=Array.from((parsed.caption as string).trim()).length;if(captionLength<400||captionLength>700)throw Error('Caption fuera de longitud');
+        const payload={ok:true,date:argentinaDate,sky:generalSky,aspects,horoscope:generalText,...(combined?{zodiac:combined.zodiac,zodiac_status:combined.zodiacStatus,generation_raw:raw,estimated_cost:estimateMiniCost(raw.usage)}:{}),usage:raw.usage,model:raw.model};
         const { data: saved, error: saveError } = await supabaseAdmin!.from("instagram_daily_content").update({ status:"ready", horoscope:payload, updated_at:new Date().toISOString(),last_error:null }).eq("content_date",argentinaDate).eq("claim_token",claimToken!).select("content_date").maybeSingle();
         if (saveError || !saved) throw Error("No se pudo guardar el horóscopo diario");
         return NextResponse.json(payload);
@@ -748,7 +646,7 @@ La estructura debe ser exactamente:
             sky: generalSky,
             aspects,
             horoscope:
-                response.output_text,
+                raw.output_text,
         });
 
     } catch (error: any) {

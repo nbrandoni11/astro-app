@@ -41,7 +41,7 @@ export class InstagramClient {
   }
 
   async createCarousel(children: string[], caption: string): Promise<string> {
-    if (children.length !== 7 || children.some(id=>!/^\d+$/.test(id))) throw new Error('Expected seven container IDs');
+    if (![7,13].includes(children.length) || children.some(id=>!/^\d+$/.test(id))) throw new Error('Expected seven or thirteen container IDs');
     return this.id(await this.call(`${this.userId}/media`, 'create-carousel', {media_type:'CAROUSEL',children:children.join(','),caption}), 'create-carousel');
   }
 
@@ -69,8 +69,8 @@ export interface PublicationStore {
 }
 
 /** Never retry an ambiguous media_publish. An uncertain result requires reconciliation. */
-export async function publishCarousel(client: InstagramClient, store: PublicationStore, date: string, imageUrls: string[], caption: string, deadline=Infinity): Promise<'published'|'skipped'|'retry'|'failed'|'uncertain'> {
-  if (imageUrls.length !== 7) throw new Error('Expected seven images');
+export async function publishCarousel(client: InstagramClient, store: PublicationStore, date: string, imageUrls: string[], caption: string, deadline=Infinity, expectedCount:7|13=7): Promise<'published'|'skipped'|'retry'|'failed'|'uncertain'> {
+  if (imageUrls.length !== expectedCount) throw new Error('Unexpected number of carousel images');
   if (!await store.claim(date)) return 'skipped';
   let publishing = false;
   try {

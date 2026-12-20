@@ -24,3 +24,9 @@ test('atomic claims exclude a concurrent worker and published rows cannot be ret
   row={content_date:'2026-12-08',status:'publishing',attempts:1,claimed_at:new Date(Date.now()-60*60*1000).toISOString()};
   assert.equal(await new InstagramPublicationStore(db,true).claim(row.content_date),false);
 });
+
+test('publicaciones general y zodiacal usan reservas independientes',async()=>{
+ const rows:Record<string,any>={instagram_publications:{status:'pending',attempts:0},instagram_zodiac_publications:{status:'pending',attempts:0}};
+ const db:any={from(name:string){const row=rows[name];let changes:any;const filters:[string,unknown][]=[];const q:any={upsert:async()=>({error:null}),select(){return q},update(v:any){changes=v;return q},eq(k:string,v:unknown){if(k!=='content_date')filters.push([k,v]);return q},single:async()=>({data:{...row},error:null}),maybeSingle:async()=>{if(filters.some(([k,v])=>row[k]!==v))return {data:null,error:null};Object.assign(row,changes);return {data:{content_date:'2026-12-07'},error:null}}};return q}};
+ const general=new InstagramPublicationStore(db),zodiac=new InstagramPublicationStore(db,false,'instagram_zodiac_publications');assert.equal(await general.claim('2026-12-07'),true);assert.equal(await zodiac.claim('2026-12-07'),true);await zodiac.markFailure('2026-12-07','failed','error');await general.markPublishing('2026-12-07','42');await general.markPublished('2026-12-07','99');assert.equal(rows.instagram_publications.status,'published');assert.equal(rows.instagram_zodiac_publications.status,'failed');
+});
