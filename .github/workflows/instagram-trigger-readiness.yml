@@ -10,6 +10,7 @@ jobs:
           TRIGGER: ${{ secrets.INSTAGRAM_TRIGGER_SECRET }}
         run: |
           test -n "$TRIGGER"
-          code=$(curl --silent --show-error --max-time 20 -o /tmp/instagram-check.json -w '%{http_code}' --header "Authorization: Bearer $TRIGGER" 'https://www.idastral.com/api/instagram/cron')
+          code=$(curl --silent --show-error --max-time 20 -o /tmp/instagram-check.json -w '%{http_code}' --header "Authorization: Bearer $TRIGGER" 'https://idastral.com/api/instagram/cron')
+          echo "HTTP $code"
           test "$code" = 200
           node -e 'const x=require("/tmp/instagram-check.json"); if(x.status!=="disabled")process.exit(1); console.log("AUTHENTICATED_DISABLED_OK")'
