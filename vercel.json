@@ -1,4 +1,5 @@
 {
   "buildCommand": "node scripts/safe-preview-build.cjs",
-  "installCommand": "npm ci --ignore-scripts --no-audit --no-fund"
+  "installCommand": "npm ci --ignore-scripts --no-audit --no-fund",
+  "ignoreCommand": "test \"$(git log -1 --format=%s)\" = 'Prepare gated Instagram scheduler on default branch'"
 }
