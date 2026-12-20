@@ -1,18 +1,15 @@
-name: Instagram trigger readiness
+name: Instagram connection verification
 on: push
 permissions: {}
 jobs:
-  readiness:
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Inspect configuration without displaying credentials
+      - name: Verify authenticated disabled worker without generation
         env:
           TRIGGER: ${{ secrets.INSTAGRAM_TRIGGER_SECRET }}
-          CLOUD: ${{ vars.INSTAGRAM_CLOUD_CRON_ENABLED }}
-          APPROVED: ${{ vars.INSTAGRAM_PUBLISH_APPROVED }}
-          DUAL: ${{ vars.ID_ASTRAL_DUAL_ACTIVATION }}
         run: |
-          [ -n "$TRIGGER" ] && echo "CHECK_TRIGGER_PRESENT" || echo "CHECK_TRIGGER_ABSENT"
-          [ "$CLOUD" = true ] && echo "CHECK_CLOUD_ENABLED" || echo "CHECK_CLOUD_DISABLED"
-          [ "$APPROVED" = true ] && echo "CHECK_APPROVAL_ENABLED" || echo "CHECK_APPROVAL_DISABLED"
-          [ "$DUAL" = true ] && echo "CHECK_DUAL_ENABLED" || echo "CHECK_DUAL_DISABLED"
+          test -n "$TRIGGER"
+          code=$(curl --silent --show-error --max-time 20 -o /tmp/instagram-check.json -w '%{http_code}' --header "Authorization: Bearer $TRIGGER" 'https://www.idastral.com/api/instagram/cron')
+          test "$code" = 200
+          node -e 'const x=require("/tmp/instagram-check.json"); if(x.status!=="disabled")process.exit(1); console.log("AUTHENTICATED_DISABLED_OK")'
