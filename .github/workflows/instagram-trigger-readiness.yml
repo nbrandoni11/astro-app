@@ -2,11 +2,17 @@ name: Instagram trigger readiness
 on: push
 permissions: {}
 jobs:
-  secret-presence:
+  readiness:
     runs-on: ubuntu-latest
     steps:
-      - name: Check credential availability without displaying it
+      - name: Inspect configuration without displaying credentials
         env:
           TRIGGER: ${{ secrets.INSTAGRAM_TRIGGER_SECRET }}
+          CLOUD: ${{ vars.INSTAGRAM_CLOUD_CRON_ENABLED }}
+          APPROVED: ${{ vars.INSTAGRAM_PUBLISH_APPROVED }}
+          DUAL: ${{ vars.ID_ASTRAL_DUAL_ACTIVATION }}
         run: |
-          if [ -n "$TRIGGER" ]; then echo "TRIGGER_AVAILABLE"; else echo "TRIGGER_MISSING"; fi
+          [ -n "$TRIGGER" ] && echo "CHECK_TRIGGER_PRESENT" || echo "CHECK_TRIGGER_ABSENT"
+          [ "$CLOUD" = true ] && echo "CHECK_CLOUD_ENABLED" || echo "CHECK_CLOUD_DISABLED"
+          [ "$APPROVED" = true ] && echo "CHECK_APPROVAL_ENABLED" || echo "CHECK_APPROVAL_DISABLED"
+          [ "$DUAL" = true ] && echo "CHECK_DUAL_ENABLED" || echo "CHECK_DUAL_DISABLED"
