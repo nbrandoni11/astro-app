@@ -17,6 +17,8 @@ jobs:
           TRIGGER_SECRET: ${{ secrets.INSTAGRAM_TRIGGER_SECRET }}
         run: |
           test -n "$TRIGGER_SECRET"
-          curl --fail --silent --show-error --max-time 310 \
+          code=$(curl --silent --show-error --max-time 310 -o /dev/null -w '%{http_code}' \
             --header "Authorization: Bearer $TRIGGER_SECRET" \
-            'https://www.idastral.com/api/instagram/cron' >/dev/null
+            'https://idastral.com/api/instagram/cron')
+          echo "HTTP $code"
+          test "$code" = 200
