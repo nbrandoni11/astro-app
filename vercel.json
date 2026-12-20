@@ -1,1 +1,3 @@
-{}
+{
+  "ignoreCommand": "test \"$(git log -1 --format=%s)\" = 'Prepare gated Instagram scheduler on default branch'"
+}

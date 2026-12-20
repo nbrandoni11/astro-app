@@ -1,0 +1,23 @@
+name: Instagram daily publisher
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: instagram-daily-publisher
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  publish:
+    if: ${{ vars.INSTAGRAM_CLOUD_CRON_ENABLED == 'true' && vars.INSTAGRAM_PUBLISH_APPROVED == 'true' && vars.ID_ASTRAL_DUAL_ACTIVATION == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Trigger protected Vercel worker
+        env:
+          TRIGGER_SECRET: ${{ secrets.INSTAGRAM_TRIGGER_SECRET }}
+        run: |
+          test -n "$TRIGGER_SECRET"
+          curl --fail --silent --show-error --max-time 310 \
+            --header "Authorization: Bearer $TRIGGER_SECRET" \
+            'https://www.idastral.com/api/instagram/cron' >/dev/null
