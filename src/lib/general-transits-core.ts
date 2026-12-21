@@ -243,11 +243,6 @@ export async function generateGeneralTransits(req: Request, instagram = false) {
         // 5. GENERAR CONTENIDO
         // --------------------------------------------------
 
-        const editorialDay = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
-        const openings = ["pregunta reflexiva", "observación cotidiana concreta", "contraste entre dos posibilidades", "invitación a reconocer una sensación", "idea práctica para el día", "escena cotidiana breve", "perspectiva que invite a reflexionar"];
-        const actions = ["invitar a comentar una reflexión", "sugerir guardar la publicación para volver a ella", "invitar a compartirla con alguien a quien pueda servirle", "invitar a seguir la cuenta para explorar el cielo cada día", "proponer una pregunta para conversar en comunidad", "sugerir guardar una idea útil del carrusel", "invitar a compartir una experiencia relacionada"];
-        const opening = openings[editorialDay % openings.length];
-        const action = actions[editorialDay % actions.length];
         const prompt = `
 Sos un astrólogo profesional especializado en astrología occidental tropical y un excelente comunicador.
 
@@ -383,7 +378,7 @@ La astrología determina el contenido.
 
 Pero NO aparece explícitamente en las placas.
 
-${instagram ? `No es necesario incluir explicaciones astrológicas técnicas en el caption.
+${instagram ? `En el caption sí podés explicar con claridad los datos astrológicos suministrados.
 
 ` : `Toda la explicación astrológica queda exclusivamente para "caption".
 
@@ -510,11 +505,24 @@ NIVEL 2 — CAPTION
 
 Generá además "caption".
 
-${instagram ? `Escribí entre 400 y 700 caracteres, incluidos espacios y enlace, en español natural.
-Abrí con una ${opening} atractiva y original vinculada al clima del día.
-Sumá una reflexión concreta que complemente las placas sin repetirlas.
-Invitá naturalmente a deslizar, guardar o interactuar: ${action}.
-Mencioná idastral.com de manera sutil y variada. No enumeres aspectos astrológicos técnicos.
+${instagram ? `Para este caption usá español latinoamericano internacional, con tuteo natural y sin localismos; no cambies el texto de las placas por estas pautas. Tono cercano, emocional, empático, elegante, reflexivo y cálido, con conocimiento astrológico; buscá que la persona se sienta identificada, comprendida y acompañada, sin afirmar conocer sus emociones. Nunca académico, paternalista, comercial ni espiritualmente exagerado. La persona lectora es protagonista, no la marca ni los planetas.
+Priorizá 40 a 70 palabras, ampliables cuando el contenido lo justifique; no es un límite rígido.
+Comenzá con una situación cotidiana, emoción, pregunta o reflexión concreta y emocionalmente reconocible, sin asumir cómo se siente o vive quien lee. Usá párrafos breves, alterná aperturas y estructuras, sin forzar preguntas. Cerrá con una reflexión genuina y memorable, relacionada con el contenido, evitando fórmulas fijas.
+Relacioná esa situación con uno o dos aspectos astrológicos reales suministrados, explicados con palabras cotidianas, y ofrecé una reflexión profunda o perspectiva útil y aplicable. La astrología fundamenta y enriquece la experiencia humana, sin excesos técnicos. No inventes configuraciones. Complementá las placas sin repetirlas.
+Integrá naturalmente horóscopo diario, astrología, signos, planetas y tránsitos relevantes, solo cuando aporten. Incluí 3 a 5 hashtags específicos y relevantes.
+Priorizá una invitación a guardar solo si surge naturalmente; visitar idastral.com, compartir o seguir también son opcionales y nunca deben desplazar un cierre genuino. Favorecé ideas que alguien quiera compartir por su utilidad o identificación.
+Evitá predicciones deterministas, miedo, culpa, dramatización, promesas exageradas, clickbait, clichés como «el universo tiene un mensaje para ti» y frases de autoayuda intercambiables.
+Alterná con libertad narrativa situaciones cotidianas reconocibles, aperturas, extensiones y cierres. Combiná hashtags astrológicos y temáticos según el contenido.
+Ejemplo editorial aprobado SOLO como referencia de voz; no copies su estructura ni sus datos astrológicos:
+No tienes que resolverlo todo hoy.
+
+Entre los pendientes del trabajo, las conversaciones que quedaron a medias y las decisiones que todavía no sabes cómo tomar, es fácil perder de vista lo que realmente importa.
+
+La tensión entre Marte en Virgo y Mercurio en Sagitario nos invita a encontrar un equilibrio entre hacer las cosas bien y querer hacerlo todo.
+
+Quizás avanzar también sea aprender a elegir.
+
+#HoróscopoDiario #Astrología #Autoconocimiento #ClimaAstral
 
 ` : `Este texto acompaña el post.
 
@@ -575,12 +583,9 @@ REGLAS DEL CAPTION
 - Priorizá los aspectos más relevantes.
 - Evitá una lista mecánica.
 - Explicá qué significa la configuración que mencionás.
-${instagram ? `- Priorizá valor astrológico concreto que invite a volver a leer el cielo cada día.
-- Cerrá con una única llamada a la acción, natural y pertinente: ${action}. No prometas resultados ni presiones a interactuar.
-- Mencioná idastral.com de forma breve y natural cuando encaje, sin convertir el texto en publicidad.
+${instagram ? `- Priorizá el valor práctico; invitá a guardar solo cuando resulte natural, sin presionar ni prometer resultados.
 - No promociones servicios personalizados por WhatsApp ni menciones Twilio.
-- Evitá frases genéricas, repetitivas, exceso de hashtags y lenguaje excesivamente comercial.
-- El caption completo debe tener entre 400 y 700 caracteres, incluyendo espacios y enlaces.
+- Los criterios de extensión, hashtags y estilo son orientativos, no condiciones de rechazo.
 
 ` : `- No agregues hashtags.
 - No agregues llamadas a la acción.
@@ -633,7 +638,6 @@ La estructura debe ser exactamente:
         const generalText=combined?JSON.stringify(combined.general):raw.output_text;
         const parsed=JSON.parse(generalText);
         if (!['sinopsis','general','amor','trabajo_dinero','bienestar','consejo','caption'].every(k=>typeof parsed[k]==='string'&&parsed[k].trim()))throw Error('General content incomplete');
-        const captionLength=Array.from((parsed.caption as string).trim()).length;if(captionLength<400||captionLength>700)throw Error('Caption fuera de longitud');
         const payload={ok:true,date:argentinaDate,sky:generalSky,aspects,horoscope:generalText,...(combined?{zodiac:combined.zodiac,zodiac_status:combined.zodiacStatus,generation_raw:raw,estimated_cost:estimateMiniCost(raw.usage)}:{}),usage:raw.usage,model:raw.model};
         const { data: saved, error: saveError } = await supabaseAdmin!.from("instagram_daily_content").update({ status:"ready", horoscope:payload, updated_at:new Date().toISOString(),last_error:null }).eq("content_date",argentinaDate).eq("claim_token",claimToken!).select("content_date").maybeSingle();
         if (saveError || !saved) throw Error("No se pudo guardar el horóscopo diario");

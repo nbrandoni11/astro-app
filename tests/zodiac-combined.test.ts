@@ -16,3 +16,5 @@ test('caption y l?mites editoriales son obligatorios',()=>{for(const mutate of [
 test('caption editorial no exige vocabulario r?gido',()=>{const x=fixture();x.zodiac.caption='Consult? tambi?n el carrusel general del d?a para ampliar esta lectura.';assert.equal(parseCombinedResponse(JSON.stringify(x),generalSky,aspects).zodiac.caption,x.zodiac.caption);});
 
 test('fallo zodiacal no invalida el general y rechaza general corrupto',()=>{const x=fixture();x.zodiac.signs[1].sign='Aries';const r=parseCombinedIndependent(JSON.stringify(x),generalSky,aspects);assert.equal(r.zodiacStatus,'invalid');assert.equal(r.general.general,'Prueba');x.caption='';assert.throws(()=>parseCombinedIndependent(JSON.stringify(x),generalSky,aspects));});
+
+test('caption length and hashtag guidance never block generation',()=>{for(const caption of ['Breve','a'.repeat(1200)]){const x=fixture();x.caption=caption;x.zodiac.caption=caption;const result=parseCombinedResponse(JSON.stringify(x),generalSky,aspects);assert.equal(result.general.caption,caption);assert.equal(result.zodiac.caption,caption);}});
