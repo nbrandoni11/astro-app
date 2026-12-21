@@ -26,7 +26,7 @@ export async function POST(request:Request){
  if ((body as {once?:unknown}).once !== undefined) {
   const action=(body as {once?:unknown}).once;
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});
-  if(date!=='2026-12-21'||today!==date||!['prepare','zodiac','verify'].includes(String(action)))return NextResponse.json({error:'Not authorized for date or action'},{status:403});
+  if(date!=='2026-12-21'||today!==date||!['prepare','zodiac','verify','prepare-zodiac'].includes(String(action)))return NextResponse.json({error:'Not authorized for date or action'},{status:403});
   try {
    const {supabaseAdmin}=await import('@/lib/supabase-admin');
    if(action==='verify'){
@@ -40,6 +40,10 @@ export async function POST(request:Request){
      if(item.id!==data.media_id||item.media_type!=='CAROUSEL_ALBUM'||!(u.hostname==='www.instagram.com'||u.hostname==='instagram.com'))throw Error('Unexpected Meta response');
      results.push({kind:table,status:'published',permalink:u.toString()});
     } return NextResponse.json({results});
+   }
+   if(action==='prepare-zodiac'){
+    try {const {prepareZodiacAssets}=await import('@/lib/zodiac-content');await prepareZodiacAssets(supabaseAdmin,date);return NextResponse.json({status:'ready'});}
+    catch(error){const msg=error instanceof Error?error.message:'unknown';return NextResponse.json({status:'error',reason:msg.replace(/https?:\/\/\S+/g,'[url]').slice(0,240)},{status:500});}
    }
    if(action==='zodiac'){
     const {data,error}=await supabaseAdmin.from('instagram_publications').select('status').eq('content_date',date).maybeSingle();
