@@ -1,0 +1,12 @@
+name: Instagram schedule diagnostic (temporary)
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions: {}
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Record UTC time
+        run: date -u '+%Y-%m-%dT%H:%M:%SZ'
