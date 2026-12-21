@@ -1,14 +1,14 @@
 name: Instagram daily publisher
+# Automatic scheduling moved to Supabase Cron; manual execution is disabled.
 on:
-  schedule:
-    - cron: '*/5 7,8,12 * * *'
-      timezone: 'America/Argentina/Buenos_Aires'
+  workflow_dispatch:
 concurrency:
   group: instagram-daily-publisher
   cancel-in-progress: false
 permissions: {}
 jobs:
   publish:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
