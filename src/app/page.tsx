@@ -2,6 +2,11 @@ import PublicDailyReading from "@/components/PublicDailyReading";
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./landing.module.css";
+import { Baskervville, Golos_Text } from "next/font/google";
+import { LandingMotion, PlanetaryVisual, ZodiacStrip } from "./landing-motion";
+
+const editorialSerif = Baskervville({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--landing-serif", display: "swap" });
+const editorialSans = Golos_Text({ subsets: ["latin"], weight: "variable", variable: "--landing-sans", display: "swap" });
 
 /* WhatsApp icon — extracted to avoid JSX repetition */
 function WhatsAppIcon() {
@@ -18,19 +23,9 @@ function WhatsAppIcon() {
   );
 }
 
-function PlanetaryVisual() {
-  return <figure className={styles.orrery} aria-label="Ilustración animada de órbitas planetarias, sin escala astronómica">
-    <div className={styles.orbitalMap} aria-hidden="true">
-      <div className={styles.sun} />
-      {[0,1,2,3,4].map(i => <div key={i} className={`${styles.orbit} ${styles[`orbit${i}`]}`}><div className={styles.revolution}><span className={styles.planet} /></div></div>)}
-    </div>
-    <figcaption className={styles.orbitCaption}>EL CIELO DE CADA DÍA, LEÍDO PARA VOS.</figcaption>
-  </figure>;
-}
-
 export default function LandingPage() {
   return (
-    <div className={styles.root}>
+    <LandingMotion className={`${styles.root} ${editorialSerif.variable} ${editorialSans.variable}`}>
       {/* Stars background */}
       <div className="stars-bg" aria-hidden="true" />
 
@@ -105,6 +100,8 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <ZodiacStrip />
 
       {/* ── Bloque de precisión ─────────────────────────────────────────── */}
       <section className={`${styles.precisionSection} page-content`}>
@@ -296,6 +293,6 @@ export default function LandingPage() {
           </p>
         </div>
       </footer>
-    </div>
+    </LandingMotion>
   );
 }
