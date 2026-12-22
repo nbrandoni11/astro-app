@@ -638,7 +638,7 @@ La estructura debe ser exactamente:
         const generalText=combined?JSON.stringify(combined.general):raw.output_text;
         const parsed=JSON.parse(generalText);
         if (!['sinopsis','general','amor','trabajo_dinero','bienestar','consejo','caption'].every(k=>typeof parsed[k]==='string'&&parsed[k].trim()))throw Error('General content incomplete');
-        const payload={ok:true,date:argentinaDate,sky:generalSky,aspects,horoscope:generalText,...(combined?{zodiac:combined.zodiac,zodiac_status:combined.zodiacStatus,generation_raw:raw,estimated_cost:estimateMiniCost(raw.usage)}:{}),usage:raw.usage,model:raw.model};
+        const payload={ok:true,date:argentinaDate,sky:generalSky,aspects,horoscope:generalText,...(combined?{zodiac:combined.zodiac,zodiac_status:combined.zodiacStatus,zodiac_error:combined.zodiacStatus==='invalid'?combined.zodiacError:null,generation_raw:raw,estimated_cost:estimateMiniCost(raw.usage)}:{}),usage:raw.usage,model:raw.model};
         const { data: saved, error: saveError } = await supabaseAdmin!.from("instagram_daily_content").update({ status:"ready", horoscope:payload, updated_at:new Date().toISOString(),last_error:null }).eq("content_date",argentinaDate).eq("claim_token",claimToken!).select("content_date").maybeSingle();
         if (saveError || !saved) throw Error("No se pudo guardar el horóscopo diario");
         return NextResponse.json(payload);

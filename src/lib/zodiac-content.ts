@@ -9,7 +9,8 @@ const canonical=(value:any):string=>JSON.stringify(value,(_key,value)=>value && 
 /** Always recheck saved raw references and captions before consuming prepared assets. */
 export function validatedSavedZodiac(payload:any){
  const raw=payload?.generation_raw;
- if(!raw||typeof raw.output_text!=='string'||!Array.isArray(raw.sky)||!Array.isArray(raw.aspects)||payload.zodiac_status!=='ready')throw Error('Zodiac data not ready');
+ if(!raw||typeof raw.output_text!=='string'||!Array.isArray(raw.sky)||!Array.isArray(raw.aspects))throw Error('Zodiac data not ready');
+ if(payload.zodiac_status!=='ready'){parseCombinedResponse(raw.output_text,raw.sky,raw.aspects);throw Error('Zodiac data not ready');}
  const validated=parseCombinedResponse(raw.output_text,raw.sky,raw.aspects).zodiac;
  if(canonical(payload.zodiac)!==canonical(validated))throw Error('Zodiac data mismatch');
  return validated;
