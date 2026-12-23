@@ -40,6 +40,8 @@ export async function generateDailyImages(req: Request, instagram = false) {
 
     try {
         const url = new URL(req.url);
+        const requestedDate = instagram ? url.searchParams.get('date') : null;
+        if (requestedDate && (!/^\d{4}-\d{2}-\d{2}$/.test(requestedDate) || Number.isNaN(Date.parse(requestedDate+'T00:00:00Z')) || new Date(requestedDate+'T00:00:00Z').toISOString().slice(0,10)!==requestedDate)) throw new Error('Fecha inválida');
 
         const type =
             url.searchParams.get("type") ||
@@ -64,7 +66,7 @@ export async function generateDailyImages(req: Request, instagram = false) {
         // 1. OBTENER HORÓSCOPO UNA SOLA VEZ
         // --------------------------------------
 
-        const horoscopeResponse = instagram ? await (await import("@/lib/general-transits-core")).generateGeneralTransits(new Request(`${url.origin}/api/general-transits`, {headers:{Authorization:`Bearer ${process.env.CRON_SECRET}`}}), true) :
+        const horoscopeResponse = instagram ? await (await import("@/lib/general-transits-core")).generateGeneralTransits(new Request(`${url.origin}/api/general-transits${requestedDate ? '?savedDate='+requestedDate : ''}`, {headers:{Authorization:`Bearer ${process.env.CRON_SECRET}`}}), true) :
             await fetch(
                 `${url.origin}/api/general-transits`,
                 {
@@ -81,6 +83,7 @@ export async function generateDailyImages(req: Request, instagram = false) {
 
         const horoscopeData =
             await horoscopeResponse.json();
+        if (requestedDate && horoscopeData.date !== requestedDate) throw new Error('Fecha del contenido no coincide');
 
         const horoscope =
             typeof horoscopeData.horoscope ===

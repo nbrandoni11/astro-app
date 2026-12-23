@@ -1,4 +1,4 @@
-﻿import {readFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import {ZODIAC, type Sign} from '../src/lib/zodiac-solar';
@@ -20,7 +20,7 @@ export function splitZodiacParagraphs(text:string):string[]{
 /** Independent offline renderer; caller owns inputs, browser executable, and output storage. */
 export async function renderZodiacSigns(plates:ZodiacPlate[],executablePath:string,options:Partial<VisualOptions>={}, launchArgs:string[]=['--no-sandbox']){
  const v={...defaultVisual,lineHeight:1.27,...options};if(v.overlay<0||v.overlay>1||v.contentWidth<=0||v.contentWidth>100||v.titleSize<=0||v.bodySize<=0||v.lineHeight<=0||!/^#[\da-f]{6}$/i.test(v.color))throw Error('Invalid visual options');
- if(plates.length!==12||plates.some((p,i)=>p.sign!==ZODIAC[i]||p.paragraphs.length!==1||!p.paragraphs[0].trim()||p.paragraphs[0].trim().split(/\s+/).length<40||p.paragraphs[0].trim().split(/\s+/).length>75||/\n\s*\n/.test(p.paragraphs[0])))throw Error('Expected twelve ordered zodiac plates of 40 to 75 words in one paragraph');
+ if(plates.length!==12||plates.some((p,i)=>p.sign!==ZODIAC[i]||p.paragraphs.length!==1||!p.paragraphs[0].trim()||/\n\s*\n/.test(p.paragraphs[0])))throw Error('Expected twelve ordered zodiac plates in one paragraph');
  const font=(await readFile(path.join(process.cwd(),'public/fonts/EBGaramond-Regular.ttf'))).toString('base64');const titleFont=(await readFile(path.join(process.cwd(),'public/fonts/EBGaramond-Variable.ttf'))).toString('base64');const browser=await puppeteer.launch({executablePath,headless:true,args:launchArgs});
  try{const page=await browser.newPage();await page.setViewport({width:1080,height:1350,deviceScaleFactor:1});const images:Buffer[]=[];
  for(const [i,p] of plates.entries()){assertTextIntegrity(p.paragraphs[0]);assertTextIntegrity(labels[i]);const paragraphs=splitZodiacParagraphs(p.paragraphs[0]);const bg=(await readFile(path.join(v.backgroundDirectory,`${p.sign.toLowerCase()}.png`))).toString('base64');

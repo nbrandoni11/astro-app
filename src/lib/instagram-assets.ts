@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import JSZip from 'jszip';
+import {AssetError} from './asset-retry';
+import {retryableStorageError} from './render-checkpoint';
 
 export const instagramImageNames=['00-portada.jpg','01-sinopsis.jpg','02-general.jpg','03-amor.jpg','04-trabajo-dinero.jpg','05-bienestar.jpg','06-consejo.jpg'] as const;
 const bucket='instagram-carousel';
@@ -22,7 +24,7 @@ export async function saveInstagramAssets(db:SupabaseClient,date:string,zipBytes
     if(bytes.length<4||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('Invalid JPEG image');
     // Upsert makes a partially uploaded batch recoverable; callers must serialize rendering.
     const {error}=await db.storage.from(bucket).upload(`${date}/${name}`,bytes,{contentType:'image/jpeg',upsert:true});
-    if(error)throw new Error('Unable to store Instagram image');
+    if(error)throw new AssetError('GENERAL_STORAGE_WRITE',retryableStorageError(error));
   }
 }
 

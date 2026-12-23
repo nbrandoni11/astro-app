@@ -1,21 +1,24 @@
+import {parseModelJson} from './model-json';
 import {assertTextIntegrity} from './text-integrity';
 ﻿import { ZODIAC, prepareSolarInterpretations, type Planet, type Aspect } from './zodiac-solar';
 const keys = ['sinopsis','general','amor','trabajo_dinero','bienestar','consejo','caption'] as const;
 export function combinedPrompt(generalPrompt: string, sky: Planet[], aspects: Aspect[]) {
  const sources=prepareSolarInterpretations(sky,aspects);
- return `${generalPrompt}\n\nADICIÓN AL FORMATO: Conservá las siete claves generales anteriores exactamente como se solicitan, con las mismas reglas y extensiones. Agregá una clave zodiac con {"caption":"...","signs":[{"sign":"Aries","text":"...","placements":[0],"aspects":[0]}]}. Las reglas de no usar casas aplican solo al contenido general; para signos usá las casas solares calculadas abajo. Doce signos exactamente una vez, nombres en inglés como en los datos. Cada text en español, objetivo editorial de 50 a 65 palabras en un único párrafo; se aceptan de 40 a 75 palabras. Complementá la lectura general específicamente según casas y tránsitos, sin estereotipos, determinismo ni frases motivacionales genéricas. No menciones planetas, signos, casas, aspectos ni otros tecnicismos en text; mantené la fundamentación en las referencias. placements y aspects son índices enteros en los arreglos respectivos del signo, sin repetir; elegí al menos una posición y los aspectos relevantes si existen. No inventes datos. La caption zodiacal es distinta de la general y respeta la personalidad, tuteo internacional, seguridad editorial y pautas flexibles del caption general: 40 a 70 palabras, ampliables si aportan valor. Abrí con una situación, reflexión, emoción o pregunta cotidiana concreta sin suponer vivencias; vinculala con uno o dos aspectos reales de los datos suministrados y explicalos de forma sencilla y útil, sin inventar. Alterná estructuras y aperturas. Integrá naturalmente astrología, horóscopo diario, signos y tránsitos relevantes, sin forzarlos. Priorizá una invitación natural a compartir cuando corresponda, sin forzar preguntas ni llamadas a la acción. Cuando sea natural podés referir al carrusel general o a idastral.com, sin forzar menciones ni desplazar un cierre emotivo genuino; incluí entre 3 y 5 hashtags específicos y relevantes. Estas pautas son orientativas y no condiciones de rechazo. Ejemplo zodiacal aprobado SOLO como referencia de voz y libertad narrativa; no copies su estructura ni uses sus datos astrológicos salvo que coincidan con los datos reales del día: Hay quienes encuentran tranquilidad en tener un plan y quienes descubren sus mejores oportunidades cuando algo inesperado sucede.\n\nHoy, la tensión entre Marte y Urano puede manifestarse de diferentes maneras en cada signo: en nuestras relaciones, en el trabajo o en las decisiones que venimos postergando.\n\nDescubre qué área de tu vida merece una mirada diferente y comparte la lectura con esa persona a la que siempre intentas comprender un poco más.\n\n#HoróscopoPorSigno #SignosDelZodiaco #AstrologíaDiaria #Autoconocimiento Los índices comienzan en cero. Datos calculados:\n${JSON.stringify(sources)}`;
+ return `${generalPrompt}\n\nADICIÓN AL FORMATO: Conservá las siete claves generales anteriores exactamente como se solicitan, con las mismas reglas y extensiones. Agregá una clave zodiac con {"caption":"...","signs":[{"sign":"Aries","text":"...","placements":[0],"aspects":[0]}]}. Las reglas de no usar casas aplican solo al contenido general; para signos usá las casas solares calculadas abajo. Doce signos exactamente una vez, nombres en inglés como en los datos. Cada text en español, objetivo editorial de 50 a 65 palabras en un único párrafo; la extensión es orientativa. Complementá la lectura general específicamente según casas y tránsitos, sin estereotipos, determinismo ni frases motivacionales genéricas. No menciones planetas, signos, casas, aspectos ni otros tecnicismos en text; mantené la fundamentación en las referencias. placements y aspects son índices enteros en los arreglos respectivos del signo, sin repetir; elegí al menos una posición y los aspectos relevantes si existen. No inventes datos. La caption zodiacal es distinta de la general y respeta la personalidad, tuteo internacional, seguridad editorial y pautas flexibles del caption general: 40 a 70 palabras, ampliables si aportan valor. Abrí con una situación, reflexión, emoción o pregunta cotidiana concreta sin suponer vivencias; vinculala con uno o dos aspectos reales de los datos suministrados y explicalos de forma sencilla y útil, sin inventar. Alterná estructuras y aperturas. Integrá naturalmente astrología, horóscopo diario, signos y tránsitos relevantes, sin forzarlos. Priorizá una invitación natural a compartir cuando corresponda, sin forzar preguntas ni llamadas a la acción. Cuando sea natural podés referir al carrusel general o a idastral.com, sin forzar menciones ni desplazar un cierre emotivo genuino; incluí entre 3 y 5 hashtags específicos y relevantes. Estas pautas son orientativas y no condiciones de rechazo. Ejemplo zodiacal aprobado SOLO como referencia de voz y libertad narrativa; no copies su estructura ni uses sus datos astrológicos salvo que coincidan con los datos reales del día: Hay quienes encuentran tranquilidad en tener un plan y quienes descubren sus mejores oportunidades cuando algo inesperado sucede.\n\nHoy, la tensión entre Marte y Urano puede manifestarse de diferentes maneras en cada signo: en nuestras relaciones, en el trabajo o en las decisiones que venimos postergando.\n\nDescubre qué área de tu vida merece una mirada diferente y comparte la lectura con esa persona a la que siempre intentas comprender un poco más.\n\n#HoróscopoPorSigno #SignosDelZodiaco #AstrologíaDiaria #Autoconocimiento Los índices comienzan en cero. Datos calculados:\n${JSON.stringify(sources)}`;
 }
 export function parseCombinedGeneral(output:string) {
- const obj: unknown=JSON.parse(output);
+ const obj: unknown=parseModelJson(output);
  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw Error('Respuesta inválida');
  const root=obj as Record<string,unknown>;
  const general={} as Record<typeof keys[number],string>;
  for(const k of keys){if(typeof root[k]!=='string'||!(root[k] as string).trim())throw Error('Contenido general incompleto');assertTextIntegrity(root[k] as string);general[k]=root[k] as string;}
  return {root,general};
 }
-export function parseCombinedResponse(output: string, sky: Planet[], aspects: Aspect[]) {
+export function parseCombinedZodiac(output:string,sky:Planet[],aspects:Aspect[]){
  const input=prepareSolarInterpretations(sky,aspects);
- const {root,general}=parseCombinedGeneral(output);
+ const obj=parseModelJson(output);
+ if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('Respuesta inválida');
+ const root=obj as Record<string,unknown>;
  const z=root.zodiac as Record<string,unknown> | undefined;
  if(!z || typeof z!=='object' || typeof z.caption!=='string' || !z.caption.trim() || !Array.isArray(z.signs) || z.signs.length!==12)throw Error('Contenido zodiacal incompleto');
  const caption=z.caption as string;
@@ -28,10 +31,10 @@ export function parseCombinedResponse(output: string, sky: Planet[], aspects: As
   if(typeof x.sign!=='string'||!ZODIAC.includes(x.sign as typeof ZODIAC[number])||seen.has(x.sign))throw Error('Signo duplicado o inválido');seen.add(x.sign);
   if(typeof x.text!=='string')throw Error('Texto inválido');
   assertTextIntegrity(x.text);
-  const text=x.text.trim(), words=text.split(/\s+/).filter(Boolean).length, paragraphs=text.split(/\n\s*\n/).filter(Boolean).length;
+  const text=x.text.trim(), paragraphs=text.split(/\n\s*\n/).filter(Boolean).length;
   if(paragraphs!==1)throw Error('Párrafos zodiacales inválidos');
-  if(words<40||words>75)throw Error('Extensión zodiacal inválida: '+x.sign+' ('+words+' palabras)');
   const sentences=text.split(/[.!?]+/u).map(x=>x.trim().toLocaleLowerCase('es')).filter(Boolean);
+  if(sentences.length<2)throw Error('Texto zodiacal requiere dos frases');
   if(new Set(sentences).size!==sentences.length)throw Error('Texto zodiacal repetido');
   // Reject explicit technical claims: references are checked structurally, not inferred from prose.
   if(/\b(?:sol|luna|mercurio|venus|marte|júpiter|saturno|urano|neptuno|plutón|aries|tauro|géminis|cáncer|leo|virgo|libra|escorpio|sagitario|capricornio|acuario|piscis|conjunción|oposición|trígono|cuadratura|sextil|retrógrad[oa]s?|casas?)\b/iu.test(text))throw Error('Referencia técnica en texto zodiacal');
@@ -40,14 +43,18 @@ export function parseCombinedResponse(output: string, sky: Planet[], aspects: As
   const pi=check(x.placements,source.placements.length,true), ai=check(x.aspects,source.aspects.length,false);
   return {sign:x.sign,text,evidence:{system:source.system,placements:pi.map(i=>source.placements[i]),aspects:ai.map(i=>source.aspects[i])}};
  });
- return {general,zodiac:{version:1,caption:z.caption,signs}};
+ return {version:1,caption:z.caption,signs};
 }
 
-/** Keep a valid general result even when the zodiac block is invalid. */
+export function parseCombinedResponse(output:string,sky:Planet[],aspects:Aspect[]){
+ const {general}=parseCombinedGeneral(output);const zodiac=parseCombinedZodiac(output,sky,aspects);return {general,zodiac};
+}
+/** General and zodiac validation are independent; callers may keep either valid result. */
 export function parseCombinedIndependent(output:string,sky:Planet[],aspects:Aspect[]){
- const {general}=parseCombinedGeneral(output);
- try {const {zodiac}=parseCombinedResponse(output,sky,aspects);return {general,zodiac,zodiacStatus:'ready' as const};}
- catch (error) {return {general,zodiac:null,zodiacStatus:'invalid' as const,zodiacError:zodiacErrorCode(error)};}
+ let general:Record<typeof keys[number],string>|null=null,zodiac:ReturnType<typeof parseCombinedZodiac>|null=null,generalError:string|null=null,zodiacError:string|null=null;
+ try{general=parseCombinedGeneral(output).general}catch{generalError='GENERAL_INVALID'}
+ try{zodiac=parseCombinedZodiac(output,sky,aspects)}catch(error){zodiacError=zodiacErrorCode(error)}
+ return {general,generalStatus:general?'ready' as const:'invalid' as const,generalError,zodiac,zodiacStatus:zodiac?'ready' as const:'invalid' as const,zodiacError};
 }
 
 /** Allowlisted diagnostic only: never persist arbitrary text, secrets or URLs. */
@@ -55,7 +62,7 @@ export function zodiacErrorCode(error:unknown):string {
  const message=error instanceof Error?error.message:'';
  const length=message.match(/^Extensión zodiacal inválida: (Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces) \((\d{1,3}) palabras\)$/);
  if(length)return 'ZODIAC_LENGTH:'+length[1]+':'+length[2];
- const codes:Record<string,string>={'Contenido zodiacal incompleto':'ZODIAC_INCOMPLETE','Signo inválido':'ZODIAC_SIGN_INVALID','Signo duplicado o inválido':'ZODIAC_SIGN_DUPLICATE_OR_INVALID','Texto inválido':'ZODIAC_TEXT_INVALID','Texto zodiacal repetido':'ZODIAC_TEXT_REPEATED','Párrafos zodiacales inválidos':'ZODIAC_PARAGRAPHS_INVALID','Referencia técnica en texto zodiacal':'ZODIAC_TECHNICAL_TEXT','Referencia inexistente':'ZODIAC_EVIDENCE_INVALID','Invalid or corrupted text encoding':'ZODIAC_ENCODING_INVALID','Zodiac data mismatch':'ZODIAC_EVIDENCE_MISMATCH','Zodiac data not ready':'ZODIAC_NOT_READY','Daily content not ready':'ZODIAC_DAILY_NOT_READY','Zodiac images not ready':'ZODIAC_ASSETS_NOT_READY','Cannot initialize zodiac content':'ZODIAC_INIT_FAILED','Cannot read zodiac status':'ZODIAC_STATUS_READ_FAILED','Zodiac rendering in progress':'ZODIAC_RENDER_IN_PROGRESS','Cannot claim zodiac rendering':'ZODIAC_RENDER_CLAIM_FAILED','Zodiac render lease lost':'ZODIAC_RENDER_LEASE_LOST','Cannot mark zodiac ready':'ZODIAC_ASSETS_SAVE_FAILED','Unable to store zodiac image':'ZODIAC_STORAGE_WRITE_FAILED','Unable to sign zodiac images':'ZODIAC_STORAGE_SIGN_FAILED','Publisher configuration missing':'ZODIAC_PUBLISHER_CONFIG_MISSING'};
+ const codes:Record<string,string>={'Contenido zodiacal incompleto':'ZODIAC_INCOMPLETE','Signo inválido':'ZODIAC_SIGN_INVALID','Signo duplicado o inválido':'ZODIAC_SIGN_DUPLICATE_OR_INVALID','Texto inválido':'ZODIAC_TEXT_INVALID','Texto zodiacal repetido':'ZODIAC_TEXT_REPEATED','Texto zodiacal requiere dos frases':'ZODIAC_TEXT_TOO_FEW_SENTENCES','Párrafos zodiacales inválidos':'ZODIAC_PARAGRAPHS_INVALID','Referencia técnica en texto zodiacal':'ZODIAC_TECHNICAL_TEXT','Referencia inexistente':'ZODIAC_EVIDENCE_INVALID','Invalid or corrupted text encoding':'ZODIAC_ENCODING_INVALID','Zodiac data mismatch':'ZODIAC_EVIDENCE_MISMATCH','Zodiac data not ready':'ZODIAC_NOT_READY','Daily content not ready':'ZODIAC_DAILY_NOT_READY','Zodiac images not ready':'ZODIAC_ASSETS_NOT_READY','Cannot initialize zodiac content':'ZODIAC_INIT_FAILED','Cannot read zodiac status':'ZODIAC_STATUS_READ_FAILED','Zodiac rendering in progress':'ZODIAC_RENDER_IN_PROGRESS','Cannot claim zodiac rendering':'ZODIAC_RENDER_CLAIM_FAILED','Zodiac render lease lost':'ZODIAC_RENDER_LEASE_LOST','Cannot mark zodiac ready':'ZODIAC_ASSETS_SAVE_FAILED','Unable to store zodiac image':'ZODIAC_STORAGE_WRITE_FAILED','Unable to sign zodiac images':'ZODIAC_STORAGE_SIGN_FAILED','Publisher configuration missing':'ZODIAC_PUBLISHER_CONFIG_MISSING'};
  const overflow=message.match(/^Text overflow or font unavailable: (Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)$/);
  if(overflow)return 'ZODIAC_TEXT_OVERFLOW:'+overflow[1];
  if(message==='Cover overflow or font unavailable')return 'ZODIAC_COVER_OVERFLOW';

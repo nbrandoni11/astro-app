@@ -1,3 +1,4 @@
+import {instagramCombinedSchema,instagramGeneralSchema} from './instagram-output-schema';
 import {calculateDailySky} from './daily-sky';
 import {combinedPrompt,parseCombinedIndependent} from './zodiac-combined';
 import {estimateMiniCost} from './openai-cost';
@@ -63,6 +64,7 @@ export async function generateGeneralTransits(req: Request, instagram = false) {
     let claimToken: string | undefined;
     const combinedEnabled=instagram && process.env.ID_ASTRAL_ZODIAC_COMBINED==='true';
     let cached:any;
+    let failureStage='GENERATION_CLAIM';
     try {
         // Fecha actual de Argentina
         const argentinaDate = new Date().toLocaleDateString(
@@ -75,6 +77,13 @@ export async function generateGeneralTransits(req: Request, instagram = false) {
 
         if (instagram) {
         supabaseAdmin = (await import("@/lib/supabase-admin")).supabaseAdmin;
+        const savedDate = new URL(req.url).searchParams.get('savedDate');
+        if(savedDate){
+            if(!/^\d{4}-\d{2}-\d{2}$/.test(savedDate)||Number.isNaN(Date.parse(savedDate+'T00:00:00Z'))||new Date(savedDate+'T00:00:00Z').toISOString().slice(0,10)!==savedDate)return NextResponse.json({ok:false,error:'Invalid date'},{status:400});
+            const {data,error}=await supabaseAdmin.from('instagram_daily_content').select('status,horoscope').eq('content_date',savedDate).single();
+            if(error||data?.status!=='ready'||data.horoscope?.date!==savedDate)return NextResponse.json({ok:false,error:'Saved content unavailable'},{status:404});
+            return NextResponse.json(data.horoscope);
+        }
         const { error: createError } = await supabaseAdmin.from("instagram_daily_content").upsert({ content_date: argentinaDate }, { onConflict: "content_date", ignoreDuplicates: true });
         if (createError) throw createError;
         const { data: existing, error: readError } = await supabaseAdmin.from("instagram_daily_content").select("status,horoscope").eq("content_date", argentinaDate).single();
@@ -105,6 +114,7 @@ export async function generateGeneralTransits(req: Request, instagram = false) {
         // 1. OBTENER POSICIONES PLANETARIAS
         // --------------------------------------------------
 
+        failureStage='ASTROLOGY_FETCH';
         const {generalSky,aspects} = cached ? {generalSky:cached.sky,aspects:cached.aspects} : await (async () => {
         const astroResponse = await fetch(
             "https://json.astrologyapi.com/v1/planets/tropical",
@@ -627,18 +637,21 @@ La estructura debe ser exactamente:
         // 6. OPENAI
         // --------------------------------------------------
 
+        failureStage='MODEL_REQUEST';
         let raw = cached;
         if(!raw){
-          const response=await (instagram ? new OpenAI({apiKey:process.env.OPENAI_API_KEY,maxRetries:0}) : openai).responses.create({model:'gpt-5.4-mini',input:combinedEnabled?combinedPrompt(prompt,generalSky,aspects):prompt});
+          const response=await (instagram ? new OpenAI({apiKey:process.env.OPENAI_API_KEY,maxRetries:0}) : openai).responses.create({model:'gpt-5.4-mini',input:combinedEnabled?combinedPrompt(prompt,generalSky,aspects):prompt,...(instagram?{text:{format:{type:'json_schema' as const,name:'instagram_daily',strict:true,schema:combinedEnabled?instagramCombinedSchema:instagramGeneralSchema}}}:{})});
           raw={output_text:response.output_text,response,sky:generalSky,aspects,usage:response.usage,model:response.model};
           if(combinedEnabled){const {data:checkpoint,error:checkpointError}=await supabaseAdmin!.from('instagram_daily_content').update({horoscope:{generation_raw:raw},updated_at:new Date().toISOString()}).eq('content_date',argentinaDate).eq('claim_token',claimToken!).select('content_date').maybeSingle();if(checkpointError||!checkpoint)throw Error('Could not save response');}
         }
         if (instagram) {
+        failureStage='MODEL_VALIDATION';
+        if(raw.response?.status&&raw.response.status!=='completed')throw Error('MODEL_INCOMPLETE');
         const combined=combinedEnabled?parseCombinedIndependent(raw.output_text,generalSky,aspects):undefined;
-        const generalText=combined?JSON.stringify(combined.general):raw.output_text;
-        const parsed=JSON.parse(generalText);
-        if (!['sinopsis','general','amor','trabajo_dinero','bienestar','consejo','caption'].every(k=>typeof parsed[k]==='string'&&parsed[k].trim()))throw Error('General content incomplete');
-        const payload={ok:true,date:argentinaDate,sky:generalSky,aspects,horoscope:generalText,...(combined?{zodiac:combined.zodiac,zodiac_status:combined.zodiacStatus,zodiac_error:combined.zodiacStatus==='invalid'?combined.zodiacError:null,generation_raw:raw,estimated_cost:estimateMiniCost(raw.usage)}:{}),usage:raw.usage,model:raw.model};
+        const generalText=combined?(combined.general?JSON.stringify(combined.general):null):raw.output_text;
+        if(combined&&!combined.general&&!combined.zodiac)throw Error('BOTH_CAROUSELS_INVALID');
+        if(generalText){const parsed=JSON.parse(generalText);if(!['sinopsis','general','amor','trabajo_dinero','bienestar','consejo','caption'].every(k=>typeof parsed[k]==='string'&&parsed[k].trim()))throw Error('General content incomplete');}
+        const payload={ok:true,date:argentinaDate,sky:generalSky,aspects,horoscope:generalText,...(combined?{zodiac:combined.zodiac,general_status:combined.generalStatus,general_error:combined.generalError,zodiac_status:combined.zodiacStatus,zodiac_error:combined.zodiacError,generation_raw:raw,estimated_cost:estimateMiniCost(raw.usage)}:{}),usage:raw.usage,model:raw.model};
         const { data: saved, error: saveError } = await supabaseAdmin!.from("instagram_daily_content").update({ status:"ready", horoscope:payload, updated_at:new Date().toISOString(),last_error:null }).eq("content_date",argentinaDate).eq("claim_token",claimToken!).select("content_date").maybeSingle();
         if (saveError || !saved) throw Error("No se pudo guardar el horóscopo diario");
         return NextResponse.json(payload);
@@ -654,7 +667,7 @@ La estructura debe ser exactamente:
         });
 
     } catch (error: any) {
-        if (supabaseAdmin && claimedDate && claimToken) await supabaseAdmin.from("instagram_daily_content").update({status:"failed",last_error:"Error generando contenido",updated_at:new Date().toISOString()}).eq("content_date",claimedDate).eq("claim_token",claimToken);
+        if (supabaseAdmin && claimedDate && claimToken) await supabaseAdmin.from("instagram_daily_content").update({status:"failed",last_error:(error?.message==='BOTH_CAROUSELS_INVALID'?'MODEL_BOTH_INVALID':error?.message==='MODEL_INCOMPLETE'?'MODEL_INCOMPLETE':failureStage),updated_at:new Date().toISOString()}).eq("content_date",claimedDate).eq("claim_token",claimToken);
         if (instagram) console.error("ERROR GENERAL HOROSCOPE: fallo al generar contenido");
         else console.error("ERROR GENERAL HOROSCOPE:", error);
 

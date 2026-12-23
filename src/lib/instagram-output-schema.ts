@@ -1,0 +1,5 @@
+/** Structured Outputs constrains the wire shape; semantic and astrological checks remain local. */
+const sign={type:'object',properties:{sign:{type:'string',enum:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces']},text:{type:'string'},placements:{type:'array',items:{type:'integer'}},aspects:{type:'array',items:{type:'integer'}}},required:['sign','text','placements','aspects'],additionalProperties:false};
+const general={sinopsis:{type:'string'},general:{type:'string'},amor:{type:'string'},trabajo_dinero:{type:'string'},bienestar:{type:'string'},consejo:{type:'string'},caption:{type:'string'}};
+export const instagramGeneralSchema={type:'object',properties:general,required:Object.keys(general),additionalProperties:false};
+export const instagramCombinedSchema={type:'object',properties:{...general,zodiac:{type:'object',properties:{caption:{type:'string'},signs:{type:'array',items:sign}},required:['caption','signs'],additionalProperties:false}},required:[...Object.keys(general),'zodiac'],additionalProperties:false};
