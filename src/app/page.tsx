@@ -54,17 +54,25 @@ export default function LandingPage() {
       {/* ── Hero ────────────────────────────────────────────────────────── */}
       <section className={`${styles.hero} page-content`}>
         <div className={styles.heroLayout}>
-          <div className={styles.heroCopy}>
+          <div className={`${styles.heroCopy} ${styles.heroIntro}`}>
             <h1 className={styles.heroTitle}>
               Tu horóscopo
               <br />
               <em className={styles.heroEmphasis}>personal.</em>
             </h1>
 
+            <p className={styles.heroMobileSummary}>Tu lectura astrológica personalizada, cada día por WhatsApp.</p>
             <p className={styles.heroKicker}>Una herramienta para cada día.</p>
             <p className={styles.heroSub}>Una lectura basada en tu fecha, hora y lugar de nacimiento para ayudarte a ordenar prioridades, reflexionar sobre lo que estás viviendo y tomar decisiones con más perspectiva.</p>
             <p className={styles.heroPromise}>Precisión astrológica. Interpretación personalizada.<br />Cada noche, en tu WhatsApp. O en el horario que elijas.</p>
 
+          </div>
+
+          <div className={styles.heroVisual}>
+            <PlanetaryVisual />
+          </div>
+
+          <div className={`${styles.heroCopy} ${styles.heroActions}`}>
             <div className={styles.heroCtas}>
               <Link
                 href="/onboarding"
@@ -93,10 +101,6 @@ export default function LandingPage() {
               <span className={styles.trustSep}>·</span>
               <span>Entrega privada por WhatsApp</span>
             </div>
-          </div>
-
-          <div className={styles.heroVisual}>
-            <PlanetaryVisual />
           </div>
         </div>
       </section>
