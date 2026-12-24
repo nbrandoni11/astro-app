@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {parseCombinedZodiac} from './zodiac-combined';
+import {inspectCombined,mergeCombinedRepair,parseCombinedZodiac} from './zodiac-combined';
 import {renderZodiacBatch} from './zodiac-cloud-render';
 import {saveZodiacAssets,zodiacSignedUrls,zodiacImageNames} from './zodiac-assets';
 import {AssetError,claimableAsset,failedAssetUpdate} from './asset-retry';
@@ -13,8 +13,13 @@ const canonical=(value:any):string=>JSON.stringify(value,(_key,value)=>value && 
 export function validatedSavedZodiac(payload:any){
  const raw=payload?.generation_raw;
  if(!raw||typeof raw.output_text!=='string'||!Array.isArray(raw.sky)||!Array.isArray(raw.aspects))throw Error('Zodiac data not ready');
- if(payload.zodiac_status!=='ready'){parseCombinedZodiac(raw.output_text,raw.sky,raw.aspects);throw Error('Zodiac data not ready');}
- const validated=parseCombinedZodiac(raw.output_text,raw.sky,raw.aspects);
+ let output=raw.output_text;
+ if(typeof payload.generation_repair?.output_text==='string'){
+  const inspection=inspectCombined(output,raw.sky,raw.aspects);
+  try{output=mergeCombinedRepair(inspection.fields,inspection.errors,payload.generation_repair.output_text)}catch{/* Fall back to the untouched original. */}
+ }
+ if(payload.zodiac_status!=='ready'){parseCombinedZodiac(output,raw.sky,raw.aspects);throw Error('Zodiac data not ready');}
+ const validated=parseCombinedZodiac(output,raw.sky,raw.aspects);
  if(canonical(payload.zodiac)!==canonical(validated))throw Error('Zodiac data mismatch');
  return validated;
 }
