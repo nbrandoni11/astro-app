@@ -1,0 +1,2 @@
+﻿import {test} from 'node:test';import assert from 'node:assert/strict';import {estimateMiniCost} from '../src/lib/openai-cost';
+test('estima tarifa estandar sin contar dos veces el cache',()=>{assert.equal(estimateMiniCost({input_tokens:1000,output_tokens:200,cached:0} as any)?.usd,0.00165);assert.equal(estimateMiniCost({input_tokens:1000,output_tokens:200,input_tokens_details:{cached_tokens:400}})?.usd,0.00138);assert.equal(estimateMiniCost({input_tokens:10,output_tokens:10,input_tokens_details:{cached_tokens:20}}),null)});

@@ -2,6 +2,18 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
+    // Sample assets committed during development must not become publicly accessible.
+    if (request.nextUrl.pathname.startsWith("/instagram-preview-sample/")) return new NextResponse("Not found", { status: 404 });
+    // Branch previews inherit the project's existing database credentials. Until a
+    // separate preview database exists, expose only the read-only diagnostic.
+    if (process.env.VERCEL_ENV === "preview") {
+        const path = request.nextUrl.pathname;
+        // Only Vercel's protected preview domains, not custom domains which may bypass SSO.
+        if (!request.nextUrl.hostname.endsWith(".vercel.app") && !(process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1"].includes(request.nextUrl.hostname))) return new NextResponse("Not found", { status: 404 });
+        if (path.startsWith("/instagram-generated/") || path.startsWith("/_next/") || path === "/favicon.ico") return NextResponse.next();
+        return new NextResponse("Preview aislado: ruta no disponible", { status: 404 });
+    }
+    if (!/^\/(panel|login|auth)(\/|$)/.test(request.nextUrl.pathname)) return NextResponse.next();
     let response = NextResponse.next({
         request,
     });
@@ -29,9 +41,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: [
-        "/panel/:path*",
-        "/login",
-        "/auth/:path*",
-    ],
+    matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

@@ -1,0 +1,3 @@
+-- Additive state only for the two Instagram asset pipelines.
+alter table public.instagram_daily_content add column if not exists assets_attempts integer not null default 0, add column if not exists assets_retryable boolean not null default true, add column if not exists assets_next_attempt_at timestamptz, add column if not exists assets_error_code text;
+alter table public.instagram_zodiac_publications add column if not exists assets_attempts integer not null default 0, add column if not exists assets_retryable boolean not null default true, add column if not exists assets_next_attempt_at timestamptz, add column if not exists assets_error_code text;

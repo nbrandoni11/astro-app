@@ -1,0 +1,24 @@
+﻿import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {ZODIAC} from '../src/lib/zodiac-solar';
+import {instagramCombinedSchema} from '../src/lib/instagram-output-schema';
+import {calculateDailySky} from '../src/lib/daily-sky';
+import {parseCombinedResponse} from '../src/lib/zodiac-combined';
+const {generalSky,aspects}=calculateDailySky([{name:'Sun',sign:'Aries',normDegree:1,fullDegree:1,isRetro:'false'},{name:'Mars',sign:'Libra',normDegree:2,fullDegree:182,isRetro:'true'}]);
+const text='Puedes observar tus prioridades con atención. Una conversación puede ayudarte a ordenar tus ideas y elegir un ritmo posible.';
+const mk=()=>({sinopsis:'a',general:'b',amor:'c',trabajo_dinero:'d',bienestar:'e',consejo:'f',caption:'g',zodiac:{caption:'h',signs:Object.fromEntries(ZODIAC.map(sign=>[sign,{text,placements:[0],aspects:[]}]))}});
+test('structured output uses fixed required zodiac keys',()=>{const schema=instagramCombinedSchema.properties.zodiac.properties.signs;assert.equal(schema.type,'object');assert.deepEqual(schema.required,[...ZODIAC]);assert.equal(schema.additionalProperties,false)});
+test('fixed zodiac keys become ordered legacy output; absent keys rejected',()=>{const x=mk();const result=parseCombinedResponse(JSON.stringify(x),generalSky,aspects);assert.deepEqual(result.zodiac.signs.map(x=>x.sign),[...ZODIAC]);delete x.zodiac.signs.Aries;assert.throws(()=>parseCombinedResponse(JSON.stringify(x),generalSky,aspects));});
+test('legacy duplicate repaired only with one valid unique candidate',()=>{const x=mk();const items=ZODIAC.map(sign=>({sign,...x.zodiac.signs[sign]}));const raw={...x,zodiac:{...x.zodiac,signs:[...items,{...items[0],placements:[999]}]}};const source=JSON.stringify(raw);assert.equal(parseCombinedResponse(source,generalSky,aspects).zodiac.signs.length,12);assert.equal(JSON.stringify(raw),source);raw.zodiac.signs[12]={...items[0],text:'Otra interpretación válida. Esta segunda opción también es diferente.'};assert.throws(()=>parseCombinedResponse(JSON.stringify(raw),generalSky,aspects));});
+test('legacy missing sign remains invalid and malformed string newline is repaired',()=>{const x=mk();const items=ZODIAC.map(sign=>({sign,...x.zodiac.signs[sign]}));assert.throws(()=>parseCombinedResponse(JSON.stringify({...x,zodiac:{...x.zodiac,signs:items.slice(1)}}),generalSky,aspects));const raw=JSON.stringify(x).replace('Puedes observar','Puedes\nobservar');assert.equal(parseCombinedResponse(raw,generalSky,aspects).zodiac.signs.length,12);});
+import {inspectCombined,mergeCombinedRepair} from '../src/lib/zodiac-combined';
+import {instagramRepairSchema} from '../src/lib/instagram-output-schema';
+test('repair requests only invalid fields and cannot replace valid ones',()=>{
+ const x=mk(), original=JSON.stringify(x);const aries=x.zodiac.signs.Aries;
+ delete x.zodiac.signs.Aries;
+ const i=inspectCombined(JSON.stringify(x),generalSky,aspects);
+ assert.deepEqual(Object.keys(i.errors),['Aries']);
+ assert.deepEqual(instagramRepairSchema(Object.keys(i.errors)).required,['Aries']);
+ const repaired=mergeCombinedRepair(i.fields,i.errors,JSON.stringify({Aries:aries,general:'tampered'}));
+ assert.deepEqual(parseCombinedResponse(repaired,generalSky,aspects),parseCombinedResponse(original,generalSky,aspects));
+});
