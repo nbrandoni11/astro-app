@@ -13,8 +13,8 @@ export async function renderZodiacBatch(data:{date:string;caption:string;signs:{
  const executablePath=browserPath || (isVercel ? await chromium.executablePath('https://github.com/Sparticuz/chromium/releases/download/v149.0.0/chromium-v149.0.0-pack.x64.tar') : '');
  if(!executablePath)throw Error('Browser unavailable');
  const args=isVercel?chromium.args:['--no-sandbox'];
- const date=new Intl.DateTimeFormat('es-AR',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(data.date+'T12:00:00Z'));
- const cover=await renderZodiacCover('Hor\u00f3scopo diario',date,executablePath,{},args);
+ const date=data.date.split('-').reverse().join('.');
+ const cover=await renderZodiacCover('Hor\u00f3scopo diario',date,executablePath,{bodySize:184,contentWidth:80},args);
  const images=await renderZodiacSigns(plates,executablePath,{},args);
  return [cover,...images];
 }

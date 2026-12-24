@@ -515,7 +515,7 @@ function getLocalChromePath() {
 // GENERAR PORTADA
 // ==================================================
 
-async function generateCover(
+export async function generateCover(
     browser: Browser,
     background: string,
     date: string,
@@ -582,7 +582,7 @@ async function generateCover(
 
                         left: 90px;
                         right: 90px;
-                        bottom: 110px;
+                        bottom: 180px;
 
                         color: #F2EFE8;
                         text-align: left;
@@ -609,7 +609,7 @@ async function generateCover(
                             "EB Garamond",
                             serif;
 
-                        font-size: 105px;
+                        font-size: 184px;
                         line-height: 0.95;
 
                         font-weight: 400;
