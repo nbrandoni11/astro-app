@@ -225,7 +225,7 @@ export default function LandingPage() {
         <div className={styles.sectionInner}>
           <p className={`label-upper ${styles.sectionLabel}`}>El horóscopo de hoy</p>
           <h2 className={`heading-lg ${styles.sectionTitle}`}>El cielo de hoy en Argentina</h2>
-          <PublicDailyReading />
+          {process.env.VERCEL_ENV === "preview" ? <p>Lectura diaria no disponible en esta vista previa aislada.</p> : <PublicDailyReading />}
         </div>
       </section>
 

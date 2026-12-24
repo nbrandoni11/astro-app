@@ -11,6 +11,12 @@ export async function middleware(request: NextRequest) {
         // Only Vercel's protected preview domains, not custom domains which may bypass SSO.
         if (!request.nextUrl.hostname.endsWith(".vercel.app") && !(process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1"].includes(request.nextUrl.hostname))) return new NextResponse("Not found", { status: 404 });
         if (path.startsWith("/instagram-generated/") || path.startsWith("/_next/") || path === "/favicon.ico") return NextResponse.next();
+        // Visual QA of this branch only. No authenticated routes or database APIs.
+        if (process.env.VERCEL_GIT_COMMIT_REF === "feature/mobile-home-hero-v2" &&
+            ["GET", "HEAD"].includes(request.method) &&
+            ["/", "/id-astral-horizontal.png", "/id-astral-favicon.png", "/id-astral-mark.png"].includes(path)) {
+            return NextResponse.next();
+        }
         return new NextResponse("Preview aislado: ruta no disponible", { status: 404 });
     }
     if (!/^\/(panel|login|auth)(\/|$)/.test(request.nextUrl.pathname)) return NextResponse.next();
