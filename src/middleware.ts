@@ -14,7 +14,7 @@ export async function middleware(request: NextRequest) {
         // Visual QA of this branch only. No authenticated routes or database APIs.
         if (process.env.VERCEL_GIT_COMMIT_REF === "feature/mobile-home-hero-v2" &&
             ["GET", "HEAD"].includes(request.method) &&
-            ["/", "/id-astral-horizontal.png", "/id-astral-favicon.png", "/id-astral-mark.png"].includes(path)) {
+            ["/", "/mobile-preview", "/id-astral-horizontal.png", "/id-astral-favicon.png", "/id-astral-mark.png"].includes(path)) {
             return NextResponse.next();
         }
         return new NextResponse("Preview aislado: ruta no disponible", { status: 404 });
