@@ -24,6 +24,20 @@ export async function POST(request:Request){
  if(body && typeof body==='object' && 'once' in body)return NextResponse.json({error:'Invalid operator action'},{status:403});
  const date=(body as {date?:unknown}|null)?.date;
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(`${date}T00:00:00Z`))||new Date(`${date}T00:00:00Z`).toISOString().slice(0,10)!==date)return NextResponse.json({error:'Invalid date'},{status:400});
+ if((body as {action?:unknown}).action==='recover_zodiac_20261224'){
+  if(date!=='2026-12-24'||process.env.VERCEL_ENV!=='production'||Date.now()>=Date.parse('2026-12-26T03:00:00Z'))return NextResponse.json({error:'Invalid operator action'},{status:403});
+  try{
+   const [{supabaseAdmin:db},{recoverSavedZodiac},{prepareZodiacAssets},{publishSavedZodiac}]=await Promise.all([import('@/lib/supabase-admin'),import('@/lib/zodiac-recovery'),import('@/lib/zodiac-content'),import('@/lib/zodiac-publish')]);
+   const {data:pub,error}=await db.from('instagram_zodiac_publications').select('status,container_id,media_id').eq('content_date',date).single();
+   if(error||!pub)return NextResponse.json({error:'Publication unavailable'},{status:409});
+   if(pub.status==='published'&&pub.media_id)return NextResponse.json({status:'published'});
+   if(!pub.container_id)await recoverSavedZodiac(db,date);
+   else if(pub.status!=='retry'||pub.media_id)return NextResponse.json({error:'Publication requires reconciliation'},{status:409});
+   await prepareZodiacAssets(db,date);
+   return NextResponse.json(await publishSavedZodiac(date));
+  }catch{console.error('[instagram] exceptional zodiac recovery failed');return NextResponse.json({error:'Zodiac recovery failed'},{status:500})}
+ }
+ if((body as {action?:unknown}).action!==undefined)return NextResponse.json({error:'Invalid operator action'},{status:403});
  try{return NextResponse.json(await runInstagramWorker({manual:true,date}))}
  catch{console.error('[instagram] manual worker failed');return NextResponse.json({error:'No se pudo procesar la publicación'},{status:500})}
 }
