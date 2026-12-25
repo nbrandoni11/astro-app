@@ -1,0 +1,49 @@
+import { sanitizeContentVariable, smartTrim, horoscopeDateLabel } from './whatsapp-content';
+
+export const SINGLE_TEMPLATE_NAME = 'id_astral_lectura_diaria_v1';
+export const SINGLE_TEMPLATE_BODY = '🌙 *{{1}}*\n→ {{2}}\n\n✦ {{3}}\n✦ {{4}}\n\n{{5}}\n\n{{6}}\n\n{{7}}\n\n→ {{8}}\n\nTu lectura completa:\n{{9}}\n\nID Astral';
+export type SingleReading = {
+  format: 'single_v1';
+  theme: string;
+  influences: [string, string];
+  paragraphs: [string, string, string];
+  closing: string;
+};
+export function isSingleReading(raw: string | null | undefined): boolean {
+  try { return JSON.parse(raw || 'null')?.format === 'single_v1'; } catch { return false; }
+}
+export function parseSingleReading(value: unknown): SingleReading {
+  const v = value as Partial<SingleReading> | null;
+  if (!v || !Array.isArray(v.influences) || v.influences.length !== 2 ||
+      !Array.isArray(v.paragraphs) || v.paragraphs.length !== 3 ||
+      ![v.theme, ...v.influences, ...v.paragraphs, v.closing].every(s => typeof s === 'string' && s.trim().length >= 5)) {
+    throw new Error('Lectura breve incompleta');
+  }
+  const clean = (s: string, max: number) => smartTrim(sanitizeContentVariable(s).replace(/https?:\/\/\S+/gi, ''), max);
+  return {
+    format: 'single_v1', theme: clean(v.theme!, 80),
+    influences: v.influences.map(s => clean(s, 90)) as [string, string],
+    paragraphs: v.paragraphs.map(s => clean(s, 210)) as [string, string, string],
+    closing: clean(v.closing!, 80),
+  };
+}
+export function singleReadingVariables(reading: SingleReading, date: string, url: string) {
+  horoscopeDateLabel(date); // Reject invalid dates, including rollover.
+  const r = parseSingleReading(reading);
+  const label = new Intl.DateTimeFormat('es-AR', {weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(date + 'T12:00:00Z'));
+  if (!/^https:\/\//.test(url) || url.length > 250) throw new Error('Enlace de lectura inválido');
+  const variables: Record<string,string> = {'1':label[0].toUpperCase()+label.slice(1),'2':r.theme,'3':r.influences[0],'4':r.influences[1],'5':r.paragraphs[0],'6':r.paragraphs[1],'7':r.paragraphs[2],'8':r.closing,'9':url};
+  const text = SINGLE_TEMPLATE_BODY.replace(/\{\{(\d+)\}\}/g, (_, key) => variables[key]);
+  if (text.length > 1600) throw new Error('La lectura excede el límite completo de WhatsApp');
+  return {variables,text};
+}
+export const SINGLE_READING_PROMPT = `
+El campo "whatsapp" debe ser un objeto con theme, influences (exactamente dos textos), paragraphs (exactamente tres textos) y closing.
+Es una lectura editorial breve, completa y personalizada, no un índice de la lectura extensa.
+theme: idea central evocadora, hasta 80 caracteres.
+influences: dos aspectos o posiciones relevantes REALES provistos en los datos, hasta 90 caracteres cada uno. Diferenciá tránsito y planeta natal. No inventes ingresos, fases lunares ni eventos.
+paragraphs: tres párrafos cortos, de 150 a 210 caracteres cada uno. Conectá los factores con experiencias cotidianas y una orientación práctica, con voz cálida, sensible y natural, español rioplatense. Evitá frases vacías, determinismo y promesas.
+closing: una frase final significativa, hasta 80 caracteres. Sin despedidas comerciales.
+Sin títulos, emojis, URLs, fecha, saltos de línea ni markdown dentro de cada valor: la plantilla añade el formato.
+La fecha y el enlace a la lectura extensa se agregan automáticamente. No copies textos de otros autores.
+`;

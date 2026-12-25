@@ -1,3 +1,7 @@
+import { isSingleReading, parseSingleReading, singleReadingVariables } from '@/lib/single-reading';
+import { readingSummary } from '@/lib/whatsapp-summary';
+import { readingLink } from '@/lib/reading-link';
+import { approvedSingleTemplate } from '@/lib/single-template';
 import { readingIsDue } from "@/lib/delivery-schedule";
 import { deliveryTimezone } from "@/lib/location-time";
 import { DAILY_HOROSCOPE_1_CONTENT_SID, DAILY_HOROSCOPE_2_CONTENT_SID, sendTwilioTemplate } from "@/lib/whatsapp-templates";
@@ -23,25 +27,9 @@ type PendingHoroscope = {
     whatsapp_message_2: string | null;
 };
 
-type WhatsAppMessage1 = {
-    panorama_general: string;
-    trabajo_dinero: string;
-    relaciones: string;
-};
-
-type WhatsAppMessage2 = {
-    energia_interna: string;
-    sintesis_dia: string;
-    base_astrologica: string;
-};
-
 function templateDate(value: string) {
     horoscopeDateLabel(value); // Validate the stored reading date before formatting.
     return value.split("-").reverse().join("/");
-}
-
-function sleep(ms: number) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function normalizePhone(value: string | null | undefined) {
@@ -77,29 +65,37 @@ export async function POST(req: Request) {
         if (!user?.phone_whatsapp || !subscriptionAccess(user).allowed) {
             return NextResponse.json({ ok: false, error: "No active recipient" }, { status: 409 });
         }
-        const raw = JSON.parse(part === 1 ? item.whatsapp_message_1 : item.whatsapp_message_2);
-        const sections: [string, string, string] = part === 1
-            ? [raw.panorama_general, raw.trabajo_dinero, raw.relaciones]
-            : [raw.energia_interna, raw.sintesis_dia, raw.base_astrologica];
-        if (sections.some(value => typeof value !== "string" || !value.trim())) {
-            throw new Error("Missing WhatsApp sections");
+        let contentSid: string;
+        let contentVariables: Record<string,string>;
+        if (isSingleReading(item.whatsapp_message_1)) {
+            if (part !== 1) return NextResponse.json({error:"Esta lectura tiene un único mensaje"},{status:400});
+            contentSid = await approvedSingleTemplate();
+            contentVariables = singleReadingVariables(parseSingleReading(JSON.parse(item.whatsapp_message_1)),item.horoscope_date,readingLink(item.id)).variables;
+        } else {
+            const raw = JSON.parse(part === 1 ? item.whatsapp_message_1 : item.whatsapp_message_2);
+            const sections: [string, string, string] = part === 1
+                ? [raw.panorama_general, raw.trabajo_dinero, raw.relaciones]
+                : [raw.energia_interna, raw.sintesis_dia, raw.base_astrologica];
+            if (sections.some(value => typeof value !== "string" || !value.trim())) {
+                throw new Error("Missing WhatsApp sections");
+            }
+            // An explicit brief retry isolates variable length/content without altering the saved reading.
+            const retrySections = body.brief === true
+                ? sections.map(section => smartTrim(section, 80)) as [string, string, string]
+                : sections;
+            const date = templateDate(item.horoscope_date);
+            const [a, b, c] = fitThreeSections(...retrySections,
+                part === 1 ? MESSAGE_1_VARIABLES_MAX : MESSAGE_2_VARIABLES_MAX);
+            const variables: Record<string, string> = part === 1
+                ? { "1": smartTrim(user.full_name?.split(" ")[0] || "Astral", 60), "2": date, "3": a, "4": b, "5": c }
+                : { "1": date, "2": a, "3": b, "4": c };
+            const useLegacy = part === 2 && body.legacySecondPart === true;
+            contentSid = useLegacy ? "HX2b143759542c2a6ea54bfbe3b050ed67"
+                : part === 1 ? DAILY_HOROSCOPE_1_CONTENT_SID : DAILY_HOROSCOPE_2_CONTENT_SID;
+            contentVariables = useLegacy
+                ? { "1": `Fecha de la lectura: ${date}. Energía interna: ${a} Síntesis del día: ${b} Base astrológica: ${c}` }
+                : variables;
         }
-        // An explicit brief retry isolates variable length/content without altering the saved reading.
-        const retrySections = body.brief === true
-            ? sections.map(section => smartTrim(section, 80)) as [string, string, string]
-            : sections;
-        const date = templateDate(item.horoscope_date);
-        const [a, b, c] = fitThreeSections(...retrySections,
-            part === 1 ? MESSAGE_1_VARIABLES_MAX : MESSAGE_2_VARIABLES_MAX);
-        const variables: Record<string, string> = part === 1
-            ? { "1": smartTrim(user.full_name?.split(" ")[0] || "Astral", 60), "2": date, "3": a, "4": b, "5": c }
-            : { "1": date, "2": a, "3": b, "4": c };
-        const useLegacy = part === 2 && body.legacySecondPart === true;
-        const contentSid = useLegacy ? "HX2b143759542c2a6ea54bfbe3b050ed67"
-            : part === 1 ? DAILY_HOROSCOPE_1_CONTENT_SID : DAILY_HOROSCOPE_2_CONTENT_SID;
-        const contentVariables = useLegacy
-            ? { "1": `Fecha de la lectura: ${date}. Energía interna: ${a} Síntesis del día: ${b} Base astrológica: ${c}` }
-            : variables;
         const { data: claimed, error: claimError } = await supabaseAdmin.from("daily_horoscopes")
             .update({ [statusColumn]: "retrying" }).eq("id", item.id)
             .eq(statusColumn, previousStatus).select("id").maybeSingle();
@@ -177,6 +173,10 @@ export async function GET(req: Request) {
             );
         }
 
+        if (!pending?.length) return NextResponse.json({ok:true,processed:0,results:[]});
+        let contentSid: string;
+        try { contentSid = await approvedSingleTemplate(); }
+        catch { return NextResponse.json({ok:false,error:"La nueva plantilla todavía no está disponible; las lecturas quedan pendientes"},{status:503}); }
         const results = [];
         const processedPhones = new Set<string>();
 
@@ -254,241 +254,35 @@ export async function GET(req: Request) {
 
             processedPhones.add(normalizedPhone);
 
-            const rawMessage1 = item.whatsapp_message_1?.trim();
-            const rawMessage2 = item.whatsapp_message_2?.trim();
-
-            if (!rawMessage1 || !rawMessage2) {
-                await supabaseAdmin
-                    .from("daily_horoscopes")
-                    .update({
-                        send_status: "error",
-                        send_error: "Faltan mensajes WhatsApp",
-                    })
-                    .eq("id", item.id);
-
-                continue;
-            }
-
-            // ─────────────────────────────────────────────
-            // PARSEAR LAS SECCIONES
-            // ─────────────────────────────────────────────
-
-            let message1Data: WhatsAppMessage1;
-            let message2Data: WhatsAppMessage2;
-
             try {
-                message1Data = JSON.parse(rawMessage1);
-                message2Data = JSON.parse(rawMessage2);
-            } catch {
-                await supabaseAdmin
-                    .from("daily_horoscopes")
-                    .update({
-                        send_status: "error",
-                        send_error:
-                            "Los mensajes WhatsApp no contienen JSON válido",
-                    })
-                    .eq("id", item.id);
-
-                continue;
-            }
-
-            // ─────────────────────────────────────────────
-            // VALIDAR LAS 6 SECCIONES
-            // ─────────────────────────────────────────────
-
-            if (
-                !message1Data.panorama_general ||
-                !message1Data.trabajo_dinero ||
-                !message1Data.relaciones ||
-                !message2Data.energia_interna ||
-                !message2Data.sintesis_dia ||
-                !message2Data.base_astrologica
-            ) {
-                await supabaseAdmin
-                    .from("daily_horoscopes")
-                    .update({
-                        send_status: "error",
-                        send_error:
-                            "Faltan una o más secciones del horóscopo",
-                    })
-                    .eq("id", item.id);
-
-                continue;
-            }
-
-            const firstName = smartTrim(user.full_name?.split(" ")[0] || "Astral", 60);
-            const readingDate = templateDate(item.horoscope_date);
-
-            // ─────────────────────────────────────────────
-            // MENSAJE 1 — CONTROL DE LONGITUD
-            // ─────────────────────────────────────────────
-
-            const [
-                panoramaGeneral,
-                trabajoDinero,
-                relaciones,
-            ] = fitThreeSections(
-                message1Data.panorama_general, message1Data.trabajo_dinero, message1Data.relaciones,
-                MESSAGE_1_VARIABLES_MAX
-            );
-
-            // ─────────────────────────────────────────────
-            // MENSAJE 2 — CONTROL DE LONGITUD
-            // ─────────────────────────────────────────────
-
-            const [
-                energiaInterna,
-                sintesisDia,
-                baseAstrologica,
-            ] = fitThreeSections(
-                message2Data.energia_interna, message2Data.sintesis_dia, message2Data.base_astrologica,
-                MESSAGE_2_VARIABLES_MAX
-            );
-
-            try {
-                const appUrl =
-                    process.env.APP_URL ||
-                    process.env.NEXT_PUBLIC_APP_URL ||
-                    "https://idastral.com";
-
-                // ─────────────────────────────────────────────
-                // MENSAJE 1
-                //
-                // {{1}} = nombre
-                // {{2}} = Fecha de lectura
-                // {{3}} = Panorama general
-                // {{4}} = Trabajo y dinero
-                // {{5}} = Relaciones
-                // ─────────────────────────────────────────────
-
-                const response1 = await sendTwilioTemplate(
-                    user.phone_whatsapp,
-                    DAILY_HOROSCOPE_1_CONTENT_SID,
-                    {
-                        "1": firstName,
-                        "2": readingDate,
-                        "3": panoramaGeneral,
-                        "4": trabajoDinero,
-                        "5": relaciones,
-                    },
-                    `${appUrl}/api/twilio-status?horoscopeId=${item.id}&part=1`
-                );
-
-                const response1Text = await response1.text();
-                let response1Data: any = null;
-
-                try {
-                    response1Data = JSON.parse(response1Text);
-                } catch {
-                    // Twilio normally returns JSON; keep the raw body for errors.
-                }
-
-                if (!response1.ok || !response1Data?.sid) {
-                    await supabaseAdmin
-                        .from("daily_horoscopes")
-                        .update({
-                            send_status: "error",
-                            send_error: `Error mensaje 1: ${response1Text}`,
-                        })
-                        .eq("id", item.id);
-
+                const summary = await readingSummary(item.whatsapp_message_1,item.horoscope_text);
+                const {variables,text} = singleReadingVariables(summary,item.horoscope_date,readingLink(item.id));
+                // Persist the format BEFORE dispatch so even an early callback knows only one part is required.
+                const {error:preparedError} = await supabaseAdmin.from("daily_horoscopes").update({
+                    whatsapp_message_1:JSON.stringify(summary),whatsapp_message_2:null,
+                    twilio_status_1:"retrying",twilio_status_2:null,
+                }).eq("id",item.id).eq("send_status","processing");
+                if (preparedError) throw preparedError;
+                const {data:freshUser} = await supabaseAdmin.from("users").select("subscription_status,subscription_paid_until,subscription_grace_until").eq("id",user.id).single();
+                if (!freshUser || !subscriptionAccess(freshUser).allowed) throw new Error("Suscripción en pausa; envío bloqueado");
+                const appUrl=process.env.APP_URL || "https://idastral.com";
+                const response=await sendTwilioTemplate(user.phone_whatsapp,contentSid,variables,appUrl+"/api/twilio-status?horoscopeId="+item.id+"&part=1");
+                const data=await response.json();
+                if (!response.ok || !data.sid) {
+                    await supabaseAdmin.from("daily_horoscopes").update({twilio_status_1:"failed",send_status:"error",send_error:"WhatsApp: "+(data.code || response.status)+" "+(data.message || "Solicitud rechazada")}).eq("id",item.id).eq("twilio_status_1","retrying");
+                    results.push({id:item.id,status:"error",code:data.code});
                     continue;
                 }
-
-                await supabaseAdmin
-                    .from("daily_horoscopes")
-                    .update({
-                        twilio_message_sid_1: response1Data.sid,
-                        twilio_status_1: response1Data.status || "accepted",
-                        send_status: "submitting",
-                        send_error: null,
-                    })
-                    .eq("id", item.id);
-
-                // Esperar 4 segundos antes del segundo mensaje.
-                await sleep(4000);
-
-                // ─────────────────────────────────────────────
-                // MENSAJE 2
-                //
-                // {{1}} = Fecha de lectura
-                // {{2}} = Energía interna
-                // {{3}} = Síntesis del día
-                // {{4}} = Base astrológica
-                // ─────────────────────────────────────────────
-
-                const {data:freshAccess}=await supabaseAdmin.from("users").select("subscription_status,subscription_paid_until,subscription_grace_until").eq("id",item.user_id).single();
-                if(!freshAccess || !subscriptionAccess(freshAccess).allowed){
-                    await supabaseAdmin.from("daily_horoscopes").update({send_status:"error",send_error:"Suscripción en pausa antes de la segunda parte"}).eq("id",item.id);continue;
-                }
-                const response2 = await sendTwilioTemplate(
-                    user.phone_whatsapp,
-                    DAILY_HOROSCOPE_2_CONTENT_SID,
-                    {
-                        "1": readingDate,
-                        "2": energiaInterna,
-                        "3": sintesisDia,
-                        "4": baseAstrologica,
-                    },
-                    `${appUrl}/api/twilio-status?horoscopeId=${item.id}&part=2`
-                );
-
-                const response2Text = await response2.text();
-                let response2Data: any = null;
-
-                try {
-                    response2Data = JSON.parse(response2Text);
-                } catch {
-                    // Twilio normally returns JSON; keep the raw body for errors.
-                }
-
-                if (!response2.ok || !response2Data?.sid) {
-                    await supabaseAdmin
-                        .from("daily_horoscopes")
-                        .update({
-                            send_status: "error",
-                            send_error: `Error mensaje 2: ${response2Text}`,
-                        })
-                        .eq("id", item.id);
-
-                    continue;
-                }
-
-                // Twilio accepted both messages. Final delivery is confirmed
-                // asynchronously by /api/twilio-status.
-                await supabaseAdmin
-                    .from("daily_horoscopes")
-                    .update({
-                        twilio_message_sid_2: response2Data.sid,
-                        twilio_status_2: response2Data.status || "accepted",
-                        send_status: "submitted",
-                        sent_at: null,
-                        send_error: null,
-                    })
-                    .eq("id", item.id);
-
-                results.push({
-                    id: item.id,
-                    userId: item.user_id,
-                    ok: true,
-                    message1VariableCharacters:
-                        panoramaGeneral.length +
-                        trabajoDinero.length +
-                        relaciones.length,
-                    message2VariableCharacters:
-                        energiaInterna.length +
-                        sintesisDia.length +
-                        baseAstrologica.length,
-                });
-            } catch (err: any) {
-                await supabaseAdmin
-                    .from("daily_horoscopes")
-                    .update({
-                        send_status: "error",
-                        send_error:
-                            err?.message || "Error desconocido",
-                    })
-                    .eq("id", item.id);
+                const {error:saveError}=await supabaseAdmin.from("daily_horoscopes").update({
+                    twilio_message_sid_1:data.sid,twilio_status_1:data.status || "accepted",
+                    send_status:"submitted",send_error:null,sent_at:null,
+                }).eq("id",item.id).eq("twilio_status_1","retrying");
+                if (saveError) throw saveError;
+                results.push({id:item.id,status:"submitted",sid:data.sid,characters:text.length,messages:1});
+            } catch (err) {
+                // Do not automatically replay ambiguous sends. Reconcile Twilio first.
+                await supabaseAdmin.from("daily_horoscopes").update({send_status:"error",send_error:err instanceof Error?err.message:"Error enviando lectura"}).eq("id",item.id).in("send_status",["processing","submitting"]);
+                results.push({id:item.id,status:"error"});
             }
         }
 
@@ -509,3 +303,4 @@ export async function GET(req: Request) {
         );
     }
 }
+

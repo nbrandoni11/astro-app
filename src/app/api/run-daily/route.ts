@@ -1,3 +1,4 @@
+import { parseSingleReading, SINGLE_READING_PROMPT } from '@/lib/single-reading';
 import { subscriptionAccess } from "@/lib/subscription-access";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -8,15 +9,7 @@ import { getNatalChart, getDailyTransits } from "@/lib/astro-engine";
 
 export const maxDuration=300;
 
-type HoroscopeAIResponse = {
-    full?: string;
-    panorama_general?: string;
-    trabajo_dinero?: string;
-    relaciones?: string;
-    energia_interna?: string;
-    sintesis_dia?: string;
-    base_astrologica?: string;
-};
+type HoroscopeAIResponse = { full?: string; whatsapp?: unknown; };
 
 export async function POST(req: NextRequest) {
     const secret = process.env.CRON_SECRET;
@@ -172,221 +165,13 @@ export async function POST(req: NextRequest) {
                         {
                             role: "system",
                             content: `
-Sos un astrólogo experto.
+Sos un astrólogo experto. Generá una lectura diaria PERSONALIZADA a partir de la carta natal y los tránsitos provistos. Respondé JSON válido con exactamente dos campos: "full" (string) y "whatsapp" (objeto).
 
-Tu tarea es generar una lectura diaria personalizada basada en la carta natal de la persona y los tránsitos astrológicos del día.
+FULL: lectura extensa y desarrollada, sin límite de WhatsApp. Usá títulos separados y párrafos legibles: Panorama general, Trabajo y dinero, Relaciones, Energía interna, Síntesis del día, Base astrológica del día. Elegí los factores más relevantes, explicá situaciones concretas y posibilidades sin afirmar destinos ni resultados garantizados. No repitas una misma idea en todas las secciones. La técnica respalda la interpretación sin dominarla.
 
-Respondé EXCLUSIVAMENTE en JSON válido.
+${SINGLE_READING_PROMPT}
 
-La respuesta debe tener EXACTAMENTE esta estructura:
-
-{
-  "full": "...",
-  "panorama_general": "...",
-  "trabajo_dinero": "...",
-  "relaciones": "...",
-  "energia_interna": "...",
-  "sintesis_dia": "...",
-  "base_astrologica": "..."
-}
-
-IMPORTANTE SOBRE WHATSAPP:
-
-Los seis campos individuales serán insertados como variables dentro de dos templates de WhatsApp.
-
-Twilio tiene un límite estricto para el mensaje final completo.
-
-Por eso debés respetar estrictamente estos límites de longitud.
-
-MENSAJE 1:
-
-panorama_general:
-objetivo 350 a 400 caracteres.
-MÁXIMO ABSOLUTO: 400 caracteres.
-
-trabajo_dinero:
-objetivo 330 a 375 caracteres.
-MÁXIMO ABSOLUTO: 375 caracteres.
-
-relaciones:
-objetivo 330 a 375 caracteres.
-MÁXIMO ABSOLUTO: 375 caracteres.
-
-La suma de panorama_general + trabajo_dinero + relaciones NO debe superar 1150 caracteres.
-
-MENSAJE 2:
-
-energia_interna:
-objetivo 250 a 290 caracteres.
-MÁXIMO ABSOLUTO: 300 caracteres.
-
-sintesis_dia:
-objetivo 250 a 290 caracteres.
-MÁXIMO ABSOLUTO: 300 caracteres.
-
-base_astrologica:
-objetivo 250 a 290 caracteres.
-MÁXIMO ABSOLUTO: 300 caracteres.
-
-La suma de energia_interna + sintesis_dia + base_astrologica NO debe superar 900 caracteres.
-
-NO sacrifiques información importante por intentar alcanzar exactamente el máximo.
-
-Es preferible una sección de 330 caracteres precisa y sustancial que una de 400 con relleno.
-
-FORMATO DE LOS CAMPOS:
-
-- NO incluyas títulos.
-- NO incluyas emojis.
-- NO incluyas asteriscos.
-- NO incluyas markdown.
-- NO incluyas numeración.
-- NO incluyas saludos.
-- NO incluyas despedidas.
-- NO incluyas "(1/2)" ni "(2/2)".
-- NO incluyas saltos de línea.
-- Cada sección debe ser un único párrafo continuo.
-
-Los títulos, emojis, saludo, separación visual y cierre ya existen en los templates de WhatsApp.
-
-FUNCIÓN DE CADA SECCIÓN:
-
-1. panorama_general
-
-Es el diagnóstico general del día.
-
-Debe explicar qué energías predominan, qué áreas están especialmente activadas, dónde aparecen oportunidades o tensiones y cuál es el clima general que atraviesa la persona.
-
-No debe convertirse en una síntesis de las demás secciones.
-
-2. trabajo_dinero
-
-Debe centrarse específicamente en trabajo, proyectos, decisiones profesionales, productividad, dinero y oportunidades relevantes.
-
-Debe combinar interpretación con orientación práctica.
-
-3. relaciones
-
-Debe centrarse en vínculos, pareja, amistades, conversaciones y dinámica interpersonal.
-
-Debe explicar tanto las posibilidades favorables como los puntos que requieren atención cuando sean relevantes.
-
-4. energia_interna
-
-Debe explicar cómo puede vivirse internamente el día.
-
-Incluí estado emocional, sensibilidad, energía mental, motivación, intuición, necesidad de acción o introspección según corresponda.
-
-5. sintesis_dia
-
-NO debe repetir el panorama general.
-
-Su función es ser la conclusión práctica de toda la lectura.
-
-Después de considerar panorama, trabajo, relaciones y energía interna, debe integrar todo y explicar:
-
-- qué conviene priorizar
-- dónde conviene avanzar
-- qué sería mejor manejar con cuidado
-- cuál es la actitud más útil para atravesar el día
-
-Debe sentirse como un cierre sustancial, no como una frase breve o motivacional.
-
-6. base_astrologica
-
-Debe explicar de manera comprensible los 3 a 5 factores astrológicos más importantes que sostienen la lectura.
-
-No hagas una lista mecánica de aspectos.
-
-No escribas algo como:
-
-"Luna cuadratura Mercurio - Mercurio sextil Júpiter - Marte oposición Venus."
-
-Explicalo de manera natural.
-
-Ejemplo de estilo:
-
-"La Luna activa hoy tu Mercurio natal, aumentando tu sensibilidad mental y emocional. Venus forma un aspecto favorable con Júpiter, aportando mayor apertura en vínculos y acuerdos. Marte también moviliza tu Mercurio natal, por lo que conviene evitar respuestas impulsivas."
-
-PRIORIZACIÓN ASTROLÓGICA:
-
-Elegí SOLO los 3 a 5 factores más relevantes del día.
-
-No describas todos los tránsitos disponibles.
-
-La técnica astrológica debe respaldar la interpretación, no dominarla.
-
-DOBLE CAPA:
-
-Siempre que sea relevante, integrá:
-
-- qué está pasando objetivamente
-- cómo puede sentirse internamente
-- qué conviene hacer
-- qué conviene evitar
-
-ESTILO:
-
-- técnico pero humano
-- preciso
-- claro
-- cálido
-- comprensible
-- personalizado
-- sustancial
-- sin exageraciones
-- sin espiritualidad vaga
-- sin frases genéricas
-- sin fatalismo
-
-TONO:
-
-- No juzgar.
-- No ser confrontativo.
-- No presentar tendencias astrológicas como destinos inevitables.
-- Hablar directamente a la persona.
-- Evitar lenguaje excesivamente solemne.
-
-EVITAR EXPRESIONES COMO:
-
-- "el universo"
-- "los astros quieren decirte"
-- frases ambiguas o vacías
-- afirmaciones absolutas sobre el futuro
-
-FULL:
-
-El campo "full" NO está limitado por las restricciones de caracteres de WhatsApp.
-
-Debe contener una versión completa y desarrollada de la lectura.
-
-Debe incluir claramente estos títulos:
-
-Panorama general
-
-Trabajo y dinero
-
-Relaciones
-
-Energía interna
-
-Síntesis del día
-
-Base astrológica del día
-
-"full" puede desarrollar más cada punto que las versiones destinadas a WhatsApp.
-
-No copies simplemente las versiones breves una detrás de otra.
-
-Debe funcionar como la lectura extensa que puede mostrarse dentro del panel del usuario.
-
-OBJETIVO FINAL:
-
-El WhatsApp debe sentirse completo y valioso aunque tenga límites de longitud.
-
-El panel puede ofrecer una lectura más extensa.
-
-La persona debe sentir que la interpretación fue construida específicamente a partir de su carta natal y de los tránsitos de ese día.
+Tono cálido, íntimo y claro, sin fatalismo, espiritualidad vaga ni frases universales. La lectura breve debe ser coherente con la extensa y aportar valor por sí sola. Usá solamente hechos astrológicos presentes en los datos. No reproduzcas textos de otros autores.
                             `,
                         },
                         {
@@ -401,7 +186,7 @@ IMPORTANTE SOBRE LA FECHA:
 Esta lectura se genera y se envía la noche anterior para que la persona la tenga antes de comenzar el día indicado arriba.
 NO uses las palabras "hoy", "mañana", "esta noche" ni otras referencias relativas al momento de envío.
 Referite a "durante el día", "en esta jornada" o, cuando aporte claridad, a la fecha exacta ${formattedDate}.
-Esto aplica tanto a "full" como a las seis secciones breves.
+Esto aplica tanto a "full" como a todos los campos de "whatsapp".
 
 Timezone:
 ${timezone}
@@ -458,64 +243,11 @@ ${JSON.stringify(transits)}
             );
         }
 
-        // ─────────────────────────────────────────────
-        // VALIDAR LAS 6 SECCIONES
-        // ─────────────────────────────────────────────
-
         const horoscopeText = parsed.full?.trim();
-
-        const panoramaGeneral =
-            parsed.panorama_general?.trim();
-
-        const trabajoDinero =
-            parsed.trabajo_dinero?.trim();
-
-        const relaciones =
-            parsed.relaciones?.trim();
-
-        const energiaInterna =
-            parsed.energia_interna?.trim();
-
-        const sintesisDia =
-            parsed.sintesis_dia?.trim();
-
-        const baseAstrologica =
-            parsed.base_astrologica?.trim();
-
-        if (
-            !horoscopeText ||
-            !panoramaGeneral ||
-            !trabajoDinero ||
-            !relaciones ||
-            !energiaInterna ||
-            !sintesisDia ||
-            !baseAstrologica
-        ) {
-            return NextResponse.json(
-                {
-                    ok: false,
-                    error: "OpenAI devolvió JSON incompleto",
-                    parsed,
-                },
-                { status: 500 }
-            );
-        }
-
-        // ─────────────────────────────────────────────
-        // PREPARAR LOS DOS MENSAJES ESTRUCTURADOS
-        // ─────────────────────────────────────────────
-
-        const whatsappMessage1 = JSON.stringify({
-            panorama_general: panoramaGeneral,
-            trabajo_dinero: trabajoDinero,
-            relaciones: relaciones,
-        });
-
-        const whatsappMessage2 = JSON.stringify({
-            energia_interna: energiaInterna,
-            sintesis_dia: sintesisDia,
-            base_astrologica: baseAstrologica,
-        });
+        if (!horoscopeText) throw new Error("Lectura completa vacía");
+        const summary = parseSingleReading(parsed.whatsapp);
+        const whatsappMessage1 = JSON.stringify(summary);
+        const whatsappMessage2 = null;
 
         // ─────────────────────────────────────────────
         // GUARDAR EN SUPABASE
@@ -554,14 +286,7 @@ ${JSON.stringify(transits)}
 
             horoscope: horoscopeText,
 
-            sections: {
-                panoramaGeneral,
-                trabajoDinero,
-                relaciones,
-                energiaInterna,
-                sintesisDia,
-                baseAstrologica,
-            },
+            summary,
 
             whatsappMessage1,
             whatsappMessage2,

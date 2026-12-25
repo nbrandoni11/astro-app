@@ -1,3 +1,4 @@
+import { isSingleReading } from '@/lib/single-reading';
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -98,9 +99,11 @@ export async function POST(req: Request) {
 
     const { data: current, error: currentError } = await supabaseAdmin
       .from("daily_horoscopes")
-      .select("twilio_message_sid_1,twilio_message_sid_2,twilio_status_1,twilio_status_2")
+      .select("twilio_message_sid_1,twilio_message_sid_2,twilio_status_1,twilio_status_2,whatsapp_message_1")
       .eq("id", horoscopeId).single();
     if (currentError || !current) throw new Error("Horoscope not found");
+    const single = isSingleReading(current.whatsapp_message_1);
+    if (single && part === "2") return NextResponse.json({ok:true,ignored:true});
     const currentSid = part === "1" ? current.twilio_message_sid_1 : current.twilio_message_sid_2;
     const currentStatus = part === "1" ? current.twilio_status_1 : current.twilio_status_2;
     // Ignore callbacks from an older attempt and out-of-order delivery regressions.
@@ -142,7 +145,7 @@ export async function POST(req: Request) {
     }
 
     const status1 = horoscope.twilio_status_1;
-    const status2 = horoscope.twilio_status_2;
+    const status2 = single ? "delivered" : horoscope.twilio_status_2;
 
     if (isFailed(status1) || isFailed(status2)) {
       const failedPart = isFailed(status1) ? "1" : "2";
@@ -191,3 +194,4 @@ export async function POST(req: Request) {
     );
   }
 }
+
