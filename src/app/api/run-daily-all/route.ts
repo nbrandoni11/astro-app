@@ -40,7 +40,7 @@ async function runDailyAll(req: NextRequest) {
         const { data: users, error } = await supabaseAdmin
             .from("users")
             .select("*")
-            .eq("subscription_status", "active")
+            .or("subscription_status.eq.active,owner_access.eq.true")
             .not("auth_user_id", "is", null);
 
         if (error) {

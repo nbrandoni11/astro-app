@@ -253,7 +253,7 @@ ${JSON.stringify(transits)}
         // GUARDAR EN SUPABASE
         // ─────────────────────────────────────────────
 
-        const {data:currentAccess}=await supabaseAdmin.from("users").select("subscription_status,subscription_paid_until,subscription_grace_until").eq("id",user.id).single();
+        const {data:currentAccess}=await supabaseAdmin.from("users").select("owner_access,subscription_status,subscription_paid_until,subscription_grace_until").eq("id",user.id).single();
         if(!currentAccess || !subscriptionAccess(currentAccess).allowed)return NextResponse.json({error:"Suscripción en pausa"},{status:403});
         const { error: insertError } = await supabaseAdmin
             .from("daily_horoscopes")
@@ -304,3 +304,4 @@ ${JSON.stringify(transits)}
         );
     }
 }
+

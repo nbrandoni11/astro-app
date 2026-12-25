@@ -63,3 +63,11 @@ test('paused recipients never dispatch',async()=>{
  await GET(new Request('https://idastral.com/api/send-pending-horoscopes?horoscopeId='+id,{headers:{Authorization:'Bearer test-only'}}));
  assert.equal(s.sends.length,0);
 });
+test('owner entitlement permits one delivery without a paid period or payment record',async()=>{
+ const s=await setup();s.user.subscription_status='paused';
+ (s.user as any).owner_access=true;
+ (s.user as any).subscription_paid_until=null;(s.user as any).subscription_grace_until=null;
+ const {GET}=await import('../src/app/api/send-pending-horoscopes/route');
+ const result=await GET(new Request('https://idastral.com/api/send-pending-horoscopes?horoscopeId='+id,{headers:{Authorization:'Bearer test-only'}}));
+ assert.equal(result.status,200);assert.equal(s.sends.length,1);assert.equal(s.row.send_status,'submitted');
+});

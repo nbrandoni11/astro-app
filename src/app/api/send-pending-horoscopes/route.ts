@@ -263,7 +263,7 @@ export async function GET(req: Request) {
                     twilio_status_1:"retrying",twilio_status_2:null,
                 }).eq("id",item.id).eq("send_status","processing");
                 if (preparedError) throw preparedError;
-                const {data:freshUser} = await supabaseAdmin.from("users").select("subscription_status,subscription_paid_until,subscription_grace_until").eq("id",user.id).single();
+                const {data:freshUser} = await supabaseAdmin.from("users").select("owner_access,subscription_status,subscription_paid_until,subscription_grace_until").eq("id",user.id).single();
                 if (!freshUser || !subscriptionAccess(freshUser).allowed) throw new Error("Suscripción en pausa; envío bloqueado");
                 const appUrl=process.env.APP_URL || "https://idastral.com";
                 const response=await sendTwilioTemplate(user.phone_whatsapp,contentSid,variables,appUrl+"/api/twilio-status?horoscopeId="+item.id+"&part=1");
@@ -303,4 +303,5 @@ export async function GET(req: Request) {
         );
     }
 }
+
 

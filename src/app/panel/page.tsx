@@ -38,6 +38,7 @@ export default async function PanelPage() {
 
   const access=subscriptionAccess(profile);
   const isActive=access.allowed;
+  const isOwner=profile.owner_access === true;
 
   // Fetch the latest horoscope
   const { data: horoscope } = await supabase
@@ -105,7 +106,7 @@ export default async function PanelPage() {
             {isActive ? (
               <span className={styles.activeBadge}>
                 <span className={styles.activeDot} />
-                {access.inGrace?"Pago pendiente · período de gracia":"Activa"}
+                {isOwner?"Propietario":access.inGrace?"Pago pendiente · período de gracia":"Activa"}
               </span>
             ) : (
               <span
@@ -128,13 +129,13 @@ export default async function PanelPage() {
                 className={`${styles.rowValue} ${isActive ? styles.rowSuccess : ""
                   }`}
               >
-                {isActive ? access.inGrace?"Pago pendiente":"Activa" : "En pausa"}
+                {isOwner ? "Acceso permanente" : isActive ? access.inGrace?"Pago pendiente":"Activa" : "En pausa"}
               </span>
             </div>
 
             <div className={styles.row}>
               <span className={styles.rowLabel}>Próximo cobro</span>
-              <span className={styles.rowValue}>{nextPaymentDate}</span>
+              <span className={styles.rowValue}>{isOwner ? "Sin cargo" : nextPaymentDate}</span>
             </div>
 
             <div className={styles.row}>
@@ -243,10 +244,11 @@ export default async function PanelPage() {
         {/* Actions */}
         <div className={styles.actions}>
           <Button href="/suscripcion/gestionar" variant="outline" fullWidth>
-            Gestionar suscripción
+            {isOwner ? "Mi acceso de propietario" : "Gestionar suscripción"}
           </Button>
         </div>
       </div>
     </div>
   );
 }
+

@@ -44,6 +44,7 @@ export default async function ManageSubscriptionPage() {
 
   const access=subscriptionAccess(profile);
   const isActive=access.allowed;
+  const isOwner=profile.owner_access === true;
   const subscribeHref = `/suscripcion?userId=${encodeURIComponent(
     user.id
   )}&email=${encodeURIComponent(user.email || "")}`;
@@ -59,7 +60,7 @@ export default async function ManageSubscriptionPage() {
           <h1 className={styles.pageTitle}>Suscripción</h1>
         </header>
 
-        <div className={styles.card}><p>El cobro es mensual. Si un pago no se acredita, tenés 10 días desde su vencimiento para regularizarlo. Después se pausan las nuevas lecturas y WhatsApp, pero conservás el acceso a tu dashboard y a tus informes anteriores. Al confirmarse el pago, preparamos tu lectura y la enviamos en ese momento.</p></div>
+        <div className={styles.card}>{isOwner ? <p>Tenés acceso permanente de propietario, sin cargo. No requiere una suscripción de Mercado Pago ni renovaciones mensuales.</p> : <p>El cobro es mensual. Si un pago no se acredita, tenés 10 días desde su vencimiento para regularizarlo. Después se pausan las nuevas lecturas y WhatsApp, pero conservás el acceso a tu dashboard y a tus informes anteriores. Al confirmarse el pago, preparamos tu lectura y la enviamos en ese momento.</p>}</div>
         <div className={styles.card}>
           <div className={styles.cardTop}>
             <div className={styles.cardLabel}>Estado actual</div>
@@ -77,34 +78,34 @@ export default async function ManageSubscriptionPage() {
               }
             >
               {isActive && <span className={styles.activeDot} />}
-              {isActive ? access.inGrace?"Pago pendiente · 10 días de gracia":"Activa" : "En pausa"}
+              {isOwner ? "Propietario · permanente" : isActive ? access.inGrace?"Pago pendiente · 10 días de gracia":"Activa" : "En pausa"}
             </span>
           </div>
 
           <div className={styles.cardRows}>
             <div className={styles.row}>
               <span className={styles.rowLabel}>Plan</span>
-              <span className={styles.rowValue}>ARS 4.990 / mes</span>
+              <span className={styles.rowValue}>{isOwner ? "Propietario · sin cargo" : "ARS 4.990 / mes"}</span>
             </div>
 
             <div className={styles.row}>
               <span className={styles.rowLabel}>Mercado Pago</span>
               <span className={styles.rowValue}>
-                {profile.mercadopago_subscription_status || "—"}
+                {isOwner ? "No requerido para tu acceso" : profile.mercadopago_subscription_status || "—"}
               </span>
             </div>
 
             <div className={styles.row}>
               <span className={styles.rowLabel}>Próximo cobro</span>
               <span className={styles.rowValue}>
-                {formatDate(profile.subscription_next_payment_at)}
+                {isOwner ? "Sin cargo" : formatDate(profile.subscription_next_payment_at)}
               </span>
             </div>
           </div>
         </div>
 
         <div className={styles.actions}>
-          {isActive ? (
+          {isOwner ? null : isActive ? (
             <CancelSubscriptionButton />
           ) : (
             <Button href={subscribeHref} variant="primary" fullWidth>
@@ -120,3 +121,4 @@ export default async function ManageSubscriptionPage() {
     </div>
   );
 }
+
