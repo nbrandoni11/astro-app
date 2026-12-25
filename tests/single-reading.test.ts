@@ -38,3 +38,9 @@ test('reading links expire, are bound to one record and do not grant an account 
  assert.equal(validReadingToken(id,'',now),false);
  assert.ok(!url.pathname.includes('auth'));
 });
+
+test('template has enough fixed words for Meta variable ratio',()=>{
+ const variableCount=new Set(SINGLE_TEMPLATE_BODY.match(/\{\{\d+\}\}/g)).size;
+ const fixedWords=SINGLE_TEMPLATE_BODY.replace(/\{\{\d+\}\}/g,'').match(/\p{L}+/gu)?.length??0;
+ assert.ok(fixedWords>=2*variableCount+1,JSON.stringify({fixedWords,variableCount}));
+});
