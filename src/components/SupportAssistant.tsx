@@ -43,6 +43,6 @@ export default function SupportAssistant() {
       <form onSubmit={e=>{e.preventDefault();if(input.trim())ask(input.trim());}}><label className={styles.srOnly} htmlFor="support-question">Tu consulta</label><input ref={field} id="support-question" value={input} onChange={e=>setInput(e.target.value)} maxLength={500} placeholder="Escribí tu consulta…"/><button type="submit" disabled={!input.trim()} aria-label="Enviar consulta">→</button></form>
       <footer><a href={email}>No se resolvió: escribir por correo ↗</a><small>Abre tu correo. Atención humana por email, sin respuesta inmediata garantizada.</small></footer>
     </section>}
-    <button ref={launcher} type="button" className={styles.launcher} aria-expanded={open} onClick={()=>open?close():setOpen(true)}>{open?'Cerrar ayuda':'¿Necesitás ayuda?'} <span aria-hidden="true">{open?'−':'↗'}</span></button>
+    <button ref={launcher} type="button" className={styles.launcher} aria-expanded={open} onClick={()=>open?close():setOpen(true)} aria-label={open ? "Cerrar ayuda" : "¿Necesitás ayuda?"}><span className={styles.launcherText}>{open?'Cerrar ayuda':'¿Necesitás ayuda?'}</span> <span className={styles.launcherArrow} aria-hidden="true">{open?'−':'↗'}</span><span className={styles.launcherIcon} aria-hidden="true">{open?'×':'?'}</span></button>
   </div>;
 }

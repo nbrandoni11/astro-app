@@ -793,3 +793,57 @@
   .zodiacGroup[aria-hidden="true"] { display: none; }
   .zodiacStrip::before, .zodiacStrip::after { display: none; }
 }
+
+/* Mobile-first hero: one story, one visual and one primary action. */
+.heroMobileSummary { display: none; }
+@media (min-width: 900px) {
+  .heroLayout { grid-template-rows: minmax(0,1fr) auto auto minmax(0,1fr); column-gap: 28px; row-gap: 0; }
+  .heroIntro { grid-column: 1; grid-row: 2; align-self: end; }
+  .heroActions { grid-column: 1; grid-row: 3; align-self: start; }
+  .heroVisual { grid-column: 2; grid-row: 1 / 5; }
+}
+@media (max-width: 899px) {
+  .nav { position: fixed; top: 0; height: 60px; padding: 0 18px; }
+  .navInner { padding: 0 56px 0 0; gap: 12px; }
+  .nav .brandLogo { max-width: clamp(112px, 36vw, 146px); flex-shrink: 0; }
+  .nav .navLinks { gap: 0; white-space: nowrap; font-size: 13px; }
+  .nav .navLinks a { min-height: 44px; display: inline-flex; align-items: center; }
+  .nav .navLinks .navCta { display: none; }
+  .hero { min-height: 0; padding: 82px 0 14px; }
+  .heroLayout { gap: 0; padding-inline: 20px; }
+  .heroCopy { animation: none; }
+  .heroTitle { font-size: clamp(2.25rem, 10.2vw, 3.15rem); line-height: 1.06; letter-spacing: -.045em; margin: 0 0 12px; }
+  .heroMobileSummary { display: block; font-size: 15px; line-height: 1.5; color: #c3c5ce; max-width: 345px; margin: 0; text-wrap: pretty; }
+  .heroKicker, .heroSub, .heroPromise, .heroTrust { display: none; }
+  .heroVisual { margin: 4px 0 8px; width: 100%; }
+  .planetarium { max-width: 520px; position: relative; }
+  .planetariumScene { height: clamp(200px, 62vw, 330px); }
+  .planetariumCaption { position: absolute; right: 0; bottom: 0; padding: 0; }
+  .planetariumCaption > span { display: none; }
+  .planetariumPause { width: 44px; height: 44px; }
+  .heroCtas { width: 100%; max-width: 360px; flex-direction: column; gap: 2px; margin: 0; }
+  .heroCtas .ctaPrimary { width: 100%; min-height: 52px; padding: 12px 16px; font-size: 15px; line-height: 1.25; }
+  .heroCtas .ctaSecondary { width: fit-content; align-self: center; min-height: 44px; padding: 8px 16px; border: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+  .zodiacStrip { padding: 5px 0 7px; }
+  .zodiacSign { width: clamp(72px, 20vw, 98px); min-height: 38px; }
+  .zodiacSign > span:first-child { font-size: 26px; }
+  .zodiacStrip::before, .zodiacStrip::after { width: 24px; }
+  .howSection { scroll-margin-top: 68px; }
+}
+@media (max-width: 359px) {
+  .nav { padding-inline: 14px; }
+  .navInner { padding-right: 50px; gap: 8px; }
+  .hero { padding-top: 76px; }
+  .heroLayout { padding-inline: 16px; }
+  .heroMobileSummary { font-size: 14px; }
+  .planetariumScene { height: 194px; }
+  .heroCtas .ctaPrimary { font-size: 14px; }
+}
+@media (max-width: 599px) and (max-height: 620px) {
+  .hero { padding-top: 73px; padding-bottom: 9px; }
+  .heroTitle { font-size: clamp(2.1rem, 9.5vw, 2.65rem); margin-bottom: 8px; }
+  .planetariumScene { height: clamp(176px, 50vw, 205px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heroCopy { animation: none; }
+}
