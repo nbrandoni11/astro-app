@@ -9,6 +9,24 @@ export type SingleReading = {
   paragraphs: [string, string, string];
   closing: string;
 };
+// Enforce the shape at generation time, not only after receiving free-form JSON.
+const briefSchema = {
+  type:'object',additionalProperties:false,
+  properties:{
+    theme:{type:'string',minLength:5,maxLength:80},
+    influences:{type:'array',items:{type:'string',minLength:5,maxLength:90},minItems:2,maxItems:2},
+    paragraphs:{type:'array',items:{type:'string',minLength:5,maxLength:210},minItems:3,maxItems:3},
+    closing:{type:'string',minLength:5,maxLength:80},
+  },
+  required:['theme','influences','paragraphs','closing'],
+};
+export function readingResponseFormat(includeFull:boolean) {
+  return {type:'json_schema',json_schema:{name:includeFull?'personal_daily_reading':'personal_reading_summary',strict:true,schema:{
+    type:'object',additionalProperties:false,
+    properties:includeFull?{full:{type:'string',minLength:500},whatsapp:briefSchema}:{whatsapp:briefSchema},
+    required:includeFull?['full','whatsapp']:['whatsapp'],
+  }}};
+}
 export function isSingleReading(raw: string | null | undefined): boolean {
   try { return JSON.parse(raw || 'null')?.format === 'single_v1'; } catch { return false; }
 }

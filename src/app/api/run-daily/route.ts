@@ -1,4 +1,4 @@
-import { parseSingleReading, SINGLE_READING_PROMPT } from '@/lib/single-reading';
+import { parseSingleReading, readingResponseFormat, SINGLE_READING_PROMPT } from '@/lib/single-reading';
 import { subscriptionAccess } from "@/lib/subscription-access";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -158,9 +158,7 @@ export async function POST(req: NextRequest) {
                 body: JSON.stringify({
                     model: "gpt-4.1",
                     temperature: 0.7,
-                    response_format: {
-                        type: "json_object",
-                    },
+                    response_format: readingResponseFormat(true),
                     messages: [
                         {
                             role: "system",
