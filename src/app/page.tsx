@@ -166,7 +166,7 @@ export default function LandingPage() {
                 <p className={styles.timelineLabel}>01</p>
 
                 <h3 className={styles.timelineTitle}>
-                  Tus datos de nacimiento
+                  Compartís tus datos de nacimiento
                 </h3>
 
                 <p className={styles.timelineDesc}>
@@ -185,7 +185,7 @@ export default function LandingPage() {
                 <p className={styles.timelineLabel}>02</p>
 
                 <h3 className={styles.timelineTitle}>
-                  Tu lectura personal
+                  Elaboramos tu lectura diaria
                 </h3>
 
                 <p className={styles.timelineDesc}>
@@ -205,22 +205,22 @@ export default function LandingPage() {
                 <p className={styles.timelineLabel}>03</p>
 
                 <h3 className={styles.timelineTitle}>
-                  El horario que elijas
+                  La recibís por WhatsApp
                 </h3>
 
                 <p className={styles.timelineDesc}>
                   La recibís por WhatsApp la noche anterior o el mismo día. Vos elegís cuándo querés recibirla.
                 </p>
+                <p className={styles.deliveryNote}>El horario inicial es a las 22:00 del día anterior, según tu ubicación. Podés cambiarlo desde tu cuenta.</p>
               </div>
             </div>
           </div>
-          <p className={styles.deliveryNote}>El horario inicial es a las 22:00 del día anterior, según tu ubicación. Podés cambiarlo desde tu cuenta.</p>
         </div>
       </section>
 
       <section className={`${styles.previewSection} page-content`} id="lectura-de-hoy">
         <div className={styles.sectionInner}>
-          <p className={`label-upper ${styles.sectionLabel}`}>El horóscopo de hoy</p>
+          <p className={`label-upper ${styles.sectionLabel}`}>Lectura general</p>
           <h2 className={`heading-lg ${styles.sectionTitle}`}>El cielo de hoy en Argentina</h2>
           <PublicDailyReading />
         </div>
@@ -229,7 +229,6 @@ export default function LandingPage() {
 
       <section id="suscripcion" className={`${styles.subscriptionSection} page-content`} aria-labelledby="subscription-title">
         <div className={styles.subscriptionCard}>
-          <p className={`label-upper ${styles.sectionLabel}`}>Tu suscripción</p>
           <h2 id="subscription-title" className={styles.subscriptionTitle}>Tu suscripción a ID Astral.</h2>
           <p className={styles.subscriptionIntro}>Una lectura hecha para vos. Un momento para conectar con lo que sentís y darle perspectiva a tu día.</p>
           <p className={styles.subscriptionPrice}>$4.990 <span>ARS / mes</span></p>
