@@ -1,0 +1,31 @@
+.field {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 25%, transparent 73%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 25%, transparent 73%);
+}
+.field span {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: var(--star-color);
+  opacity: var(--star-opacity);
+}
+.appearing {
+  animation: appear var(--star-duration) ease-in-out var(--star-delay) infinite;
+}
+.still { animation: none; }
+@keyframes appear {
+  0%, 15%, 100% { opacity: .035; }
+  42% { opacity: .78; }
+  63% { opacity: .36; }
+}
+:global([data-motion-paused="true"]) .appearing {
+  animation: none;
+  opacity: var(--star-opacity);
+}
+@media (prefers-reduced-motion: reduce) {
+  .appearing { animation: none; opacity: var(--star-opacity); }
+}

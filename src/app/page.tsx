@@ -1,5 +1,5 @@
 import PublicDailyReading from "@/components/PublicDailyReading";
-import { NatalWheelIllustration } from "@/components/CelestialIllustrations";
+import { StarFieldIllustration } from "@/components/CelestialIllustrations";
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./landing.module.css";
@@ -141,7 +141,7 @@ export default function LandingPage() {
           </ul>
           </div>
 
-          <div className={styles.natalVisual} aria-hidden="true"><NatalWheelIllustration /></div>
+          <div className={styles.natalVisual} aria-hidden="true"><StarFieldIllustration /></div>
         </div>
       </section>
 
