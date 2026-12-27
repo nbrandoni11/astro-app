@@ -9,7 +9,7 @@ test('single message includes date, short paragraphs and a scoped written link',
  const reading=parseSingleReading(input);
  assert.equal(isSingleReading(JSON.stringify(reading)),true);
  const {text,variables}=singleReadingVariables(reading,'2026-12-25',readingLink(id));
- assert.match(text,/25 de diciembre · Tu lectura de hoy/);
+ assert.match(text,/Lectura del 25 de diciembre/);
  assert.match(text,/\n\nUn momento de pausa/);
  assert.equal(Object.keys(variables).length,7);
  assert.ok(text.includes('/lectura/'+id));
@@ -48,7 +48,7 @@ test('template has enough fixed words for Meta variable ratio',()=>{
 test('new layout puts the main idea first without decorative or technical blocks',()=>{
  const r=parseSingleReading(input);
  const {text}=singleReadingVariables(r,'2026-12-26','https://idastral.com/panel');
- assert.ok(text.startsWith('*26 de diciembre · Tu lectura de hoy*\n*'+input.theme+'*'));
+ assert.ok(text.startsWith('*Lectura del 26 de diciembre*\n*'+input.theme+'*'));
  assert.ok(!/[🌙✦→]/u.test(text));
  assert.ok(!text.includes(input.influences[0]));
  assert.ok(text.includes('*Para hoy:* '+input.closing));

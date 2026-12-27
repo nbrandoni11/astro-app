@@ -1,9 +1,9 @@
 import { sanitizeContentVariable, smartTrim, horoscopeDateLabel } from './whatsapp-content';
 
 export const LEGACY_SINGLE_TEMPLATE_SID = 'HXc4e11f395be8fd92f6a81f1c47abe38a';
-export const SINGLE_TEMPLATE_NAME = 'id_astral_lectura_diaria_v3';
+export const SINGLE_TEMPLATE_NAME = 'id_astral_lectura_diaria_v4';
 export const LEGACY_SINGLE_TEMPLATE_BODY = '🌙 *Tu lectura personal del {{1}}*\n→ {{2}}\n\n*Los movimientos de tu día*\n✦ {{3}}\n✦ {{4}}\n\n{{5}}\n\n{{6}}\n\n{{7}}\n\n→ {{8}}\n\nTu lectura completa te espera en tu espacio personal:\n{{9}}\n\nID Astral';
-export const SINGLE_TEMPLATE_BODY = '*{{1}} · Tu lectura de hoy*\n*{{2}}*\n\n{{3}}\n\n{{4}}\n\n{{5}}\n\n*Para hoy:* {{6}}\n\nTu lectura completa está disponible en tu espacio personal:\n{{7}}\n\nID Astral';
+export const SINGLE_TEMPLATE_BODY = '*Lectura del {{1}}*\n*{{2}}*\n\n{{3}}\n\n{{4}}\n\n{{5}}\n\n*Para hoy:* {{6}}\n\nTu lectura completa está disponible en tu espacio personal:\n{{7}}\n\nID Astral';
 export type SingleReading = {
   format: 'single_v1';
   theme: string;
