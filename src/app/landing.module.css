@@ -887,7 +887,7 @@
 }
 .root .sectionLabel { margin-bottom: 16px; }
 .root .timelineLabel { margin-bottom: 7px; font-variant-numeric: tabular-nums; }
-.previewSection .sectionInner { width: 100%; max-width: 730px; margin-inline: auto; padding-inline: 0; }
+.previewSection .sectionInner { width: calc(100% - 48px); max-width: 730px; margin-inline: auto; padding-inline: 0; }
 .root .deliveryNote {
   max-width: none;
   margin: 14px 0 0;
@@ -929,7 +929,7 @@
 .previewHeading { display: grid; grid-template-columns: minmax(0,1fr) 220px; gap: 20px; align-items: center; margin-bottom: 22px; }
 .previewHeading .sectionTitle { font-size: clamp(32px, 4vw, 44px); margin-bottom: 0; }
 .previewHeading .sectionLabel { margin-bottom: 12px; }
-.readingMoon { width: 240px; max-width: none; height: auto; justify-self: center; }
+.readingMoon { width: 240px; max-width: 100%; height: auto; justify-self: center; }
 @media (max-width: 899px) {
   .precisionSection .precisionInner { grid-template-columns: minmax(0,1fr) 270px; gap: 24px; }
 }
