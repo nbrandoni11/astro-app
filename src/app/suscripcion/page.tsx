@@ -62,8 +62,8 @@ function SuscripcionContent() {
           </h1>
 
           <p className={styles.subtitle}>
-            Una lectura exclusiva basada en tu carta natal y los tránsitos
-            del día, interpretada por inteligencia artificial.
+            Una lectura personal basada en tu carta natal y los tránsitos
+            del día, para acompañarte con una nueva perspectiva.
           </p>
 
           {/* Value props */}
@@ -85,8 +85,8 @@ function SuscripcionContent() {
             <li className={styles.valueItem}>
               <span className={styles.valueIcon}>◈</span>
               <div className={styles.valueText}>
-                <span className={styles.valueTitle}>Interpretación por IA</span>
-                <span className={styles.valueDesc}>Una lectura real, profunda y accionable. No genérica, exclusivamente tuya.</span>
+                <span className={styles.valueTitle}>Una lectura hecha para vos</span>
+                <span className={styles.valueDesc}>Un momento para conectar con lo que sentís, ordenar tus prioridades y darle perspectiva a tu día.</span>
               </div>
             </li>
             <li className={styles.valueItem}>
