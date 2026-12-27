@@ -4,6 +4,11 @@ export const LEGACY_SINGLE_TEMPLATE_SID = 'HXc4e11f395be8fd92f6a81f1c47abe38a';
 export const SINGLE_TEMPLATE_NAME = 'id_astral_lectura_diaria_v4';
 export const LEGACY_SINGLE_TEMPLATE_BODY = '🌙 *Tu lectura personal del {{1}}*\n→ {{2}}\n\n*Los movimientos de tu día*\n✦ {{3}}\n✦ {{4}}\n\n{{5}}\n\n{{6}}\n\n{{7}}\n\n→ {{8}}\n\nTu lectura completa te espera en tu espacio personal:\n{{9}}\n\nID Astral';
 export const SINGLE_TEMPLATE_BODY = '*Lectura del {{1}}*\n*{{2}}*\n\n{{3}}\n\n{{4}}\n\n{{5}}\n\n*Para hoy:* {{6}}\n\nTu lectura completa está disponible en tu espacio personal:\n{{7}}\n\nID Astral';
+export const BUTTON_TEMPLATE_NAME = 'id_astral_lectura_diaria_boton_v5';
+export const BUTTON_TEMPLATE_BODY = SINGLE_TEMPLATE_BODY.replace(':\n{{7}}', '.');
+export const BUTTON_TEMPLATE_TITLE = 'Ver mi lectura completa';
+export const BUTTON_TEMPLATE_URL = 'https://idastral.com/lectura/{{7}}';
+export type ReadingPresentation = 'text' | 'button';
 export type SingleReading = {
   format: 'single_v1';
   theme: string;
@@ -47,7 +52,7 @@ export function parseSingleReading(value: unknown): SingleReading {
     closing: clean(v.closing!, 80),
   };
 }
-export function singleReadingVariables(reading: SingleReading, date: string, url: string, contentSid?: string) {
+export function singleReadingVariables(reading: SingleReading, date: string, url: string, contentSid?: string, presentation: ReadingPresentation = 'text') {
   horoscopeDateLabel(date); // Reject invalid dates, including rollover.
   const r = parseSingleReading(reading);
   const legacy = contentSid === LEGACY_SINGLE_TEMPLATE_SID;
@@ -58,8 +63,16 @@ export function singleReadingVariables(reading: SingleReading, date: string, url
   const variables: Record<string,string> = legacy
     ? {'1':label[0].toUpperCase()+label.slice(1),'2':r.theme,'3':r.influences[0],'4':r.influences[1],'5':r.paragraphs[0],'6':r.paragraphs[1],'7':r.paragraphs[2],'8':r.closing,'9':url}
     : {'1':label,'2':r.theme,'3':r.paragraphs[0],'4':r.paragraphs[1],'5':r.paragraphs[2],'6':r.closing,'7':url};
-  const text = (legacy ? LEGACY_SINGLE_TEMPLATE_BODY : SINGLE_TEMPLATE_BODY).replace(/\{\{(\d+)\}\}/g, (_, key) => variables[key]);
-  if (text.length > 1600) throw new Error('La lectura excede el límite completo de WhatsApp');
+  if (presentation === 'button') {
+    const target = new URL(url);
+    if (target.origin !== 'https://idastral.com' || !/^\/lectura\/[0-9a-f-]{36}$/.test(target.pathname) || !target.searchParams.get('t') || target.hash) {
+      throw new Error('El botón requiere un enlace personal de ID Astral');
+    }
+    variables['7'] = target.pathname.slice('/lectura/'.length) + target.search;
+  }
+  const body = presentation === 'button' ? BUTTON_TEMPLATE_BODY : legacy ? LEGACY_SINGLE_TEMPLATE_BODY : SINGLE_TEMPLATE_BODY;
+  const text = body.replace(/\{\{(\d+)\}\}/g, (_, key) => variables[key]);
+  if (text.length > (presentation === 'button' ? 1024 : 1600)) throw new Error('La lectura excede el límite completo de WhatsApp');
   return {variables,text};
 }
 export const SINGLE_READING_PROMPT = `

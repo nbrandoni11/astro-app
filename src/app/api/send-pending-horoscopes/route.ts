@@ -1,7 +1,7 @@
 import { isSingleReading, parseSingleReading, singleReadingVariables } from '@/lib/single-reading';
 import { readingSummary } from '@/lib/whatsapp-summary';
 import { readingLink } from '@/lib/reading-link';
-import { approvedSingleTemplate } from '@/lib/single-template';
+import { approvedSingleDeliveryTemplate } from '@/lib/single-template';
 import { readingIsDue } from "@/lib/delivery-schedule";
 import { deliveryTimezone } from "@/lib/location-time";
 import { DAILY_HOROSCOPE_1_CONTENT_SID, DAILY_HOROSCOPE_2_CONTENT_SID, sendTwilioTemplate } from "@/lib/whatsapp-templates";
@@ -69,8 +69,9 @@ export async function POST(req: Request) {
         let contentVariables: Record<string,string>;
         if (isSingleReading(item.whatsapp_message_1)) {
             if (part !== 1) return NextResponse.json({error:"Esta lectura tiene un único mensaje"},{status:400});
-            contentSid = await approvedSingleTemplate();
-            contentVariables = singleReadingVariables(parseSingleReading(JSON.parse(item.whatsapp_message_1)),item.horoscope_date,readingLink(item.id),contentSid).variables;
+            const selected = await approvedSingleDeliveryTemplate();
+            contentSid = selected.sid;
+            contentVariables = singleReadingVariables(parseSingleReading(JSON.parse(item.whatsapp_message_1)),item.horoscope_date,readingLink(item.id),contentSid,selected.presentation).variables;
         } else {
             const raw = JSON.parse(part === 1 ? item.whatsapp_message_1 : item.whatsapp_message_2);
             const sections: [string, string, string] = part === 1
@@ -175,7 +176,8 @@ export async function GET(req: Request) {
 
         if (!pending?.length) return NextResponse.json({ok:true,processed:0,results:[]});
         let contentSid: string;
-        try { contentSid = await approvedSingleTemplate(); }
+        let presentation: 'text' | 'button' = 'text';
+        try { const selected = await approvedSingleDeliveryTemplate(); contentSid = selected.sid; presentation = selected.presentation; }
         catch { return NextResponse.json({ok:false,error:"La nueva plantilla todavía no está disponible; las lecturas quedan pendientes"},{status:503}); }
         const results = [];
         const processedPhones = new Set<string>();
@@ -256,7 +258,7 @@ export async function GET(req: Request) {
 
             try {
                 const summary = await readingSummary(item.whatsapp_message_1,item.horoscope_text);
-                const {variables,text} = singleReadingVariables(summary,item.horoscope_date,readingLink(item.id),contentSid);
+                const {variables,text} = singleReadingVariables(summary,item.horoscope_date,readingLink(item.id),contentSid,presentation);
                 // Persist the format BEFORE dispatch so even an early callback knows only one part is required.
                 const {error:preparedError} = await supabaseAdmin.from("daily_horoscopes").update({
                     whatsapp_message_1:JSON.stringify(summary),whatsapp_message_2:null,

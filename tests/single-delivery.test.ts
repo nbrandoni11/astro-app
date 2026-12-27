@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {parseSingleReading,SINGLE_TEMPLATE_BODY,SINGLE_TEMPLATE_NAME} from '../src/lib/single-reading';
+import {parseSingleReading,BUTTON_TEMPLATE_BODY,BUTTON_TEMPLATE_NAME,BUTTON_TEMPLATE_TITLE,BUTTON_TEMPLATE_URL,SINGLE_TEMPLATE_BODY,SINGLE_TEMPLATE_NAME} from '../src/lib/single-reading';
 process.env.SUPABASE_URL='https://example.supabase.co';process.env.SUPABASE_SERVICE_ROLE_KEY='test-only';
 process.env.CRON_SECRET='test-only';process.env.TWILIO_AUTH_TOKEN='test-only';process.env.TWILIO_ACCOUNT_SID='ACtest';
 process.env.APP_URL='https://idastral.com';process.env.TWILIO_WHATSAPP_NUMBER='whatsapp:+15755868944';
 const id='12345678-1234-1234-1234-123456789abc';
 const summary=parseSingleReading({theme:'Dale tiempo a lo que importa.',influences:['La Luna activa tu Mercurio natal','Venus favorece tu Júpiter natal'],paragraphs:['Escuchar antes de responder puede aclarar una conversación.','Elegí una tarea concreta para ordenar el día.','Podés encontrar espacio para descansar sin dejar tus proyectos.'],closing:'Una pausa también puede ayudarte a avanzar.'});
-async function setup(single=true,status='pending') {
+async function setup(single=true,status='pending',useButton=false) {
  const {supabaseAdmin}=await import('../src/lib/supabase-admin');
  const row:any={id,user_id:'user-1',horoscope_date:'2026-12-25',horoscope_text:'Full private reading',send_status:status,whatsapp_message_1:single?JSON.stringify(summary):'{"panorama_general":"old"}',whatsapp_message_2:single?null:'{}',twilio_status_1:null,twilio_status_2:null,twilio_message_sid_1:null,twilio_message_sid_2:null};
  const user={id:'user-1',phone_whatsapp:'+5491100000000',subscription_status:'active',subscription_paid_until:'2099-01-01',subscription_grace_until:'2099-01-11'};
@@ -21,7 +21,7 @@ async function setup(single=true,status='pending') {
  const sends:URLSearchParams[]=[];
  globalThis.fetch=async(input,init)=>{
    const url=String(input);
-   if(url.includes('/Content?'))return Response.json({contents:[{sid:'HXsingle',friendly_name:SINGLE_TEMPLATE_NAME,types:{'twilio/text':{body:SINGLE_TEMPLATE_BODY}}}]});
+   if(url.includes('/Content?'))return Response.json({contents:[...(useButton?[{sid:'HXbutton',friendly_name:BUTTON_TEMPLATE_NAME,language:'es',types:{'twilio/card':{title:BUTTON_TEMPLATE_BODY,actions:[{type:'URL',title:BUTTON_TEMPLATE_TITLE,url:BUTTON_TEMPLATE_URL}]}}}]:[]),{sid:'HXsingle',friendly_name:SINGLE_TEMPLATE_NAME,types:{'twilio/text':{body:SINGLE_TEMPLATE_BODY}}}]});
    if(url.endsWith('/ApprovalRequests'))return Response.json({whatsapp:{status:'approved',category:'MARKETING'}});
    if(url.includes('/Messages.json')){sends.push(new URLSearchParams(String(init?.body)));return Response.json({sid:'MMnew',status:'queued'});}
    throw Error('Unexpected fetch '+url);
@@ -70,4 +70,15 @@ test('owner entitlement permits one delivery without a paid period or payment re
  const {GET}=await import('../src/app/api/send-pending-horoscopes/route');
  const result=await GET(new Request('https://idastral.com/api/send-pending-horoscopes?horoscopeId='+id,{headers:{Authorization:'Bearer test-only'}}));
  assert.equal(result.status,200);assert.equal(s.sends.length,1);assert.equal(s.row.send_status,'submitted');
+});
+
+test('approved button delivery uses a per-reading signed suffix and sends only once',async()=>{
+ const s=await setup(true,'pending',true);const {GET}=await import('../src/app/api/send-pending-horoscopes/route');
+ const request=()=>new Request('https://idastral.com/api/send-pending-horoscopes?horoscopeId='+id,{headers:{Authorization:'Bearer test-only'}});
+ assert.equal((await GET(request())).status,200);
+ assert.equal(s.sends.length,1);assert.equal(s.sends[0].get('ContentSid'),'HXbutton');
+ const variables=JSON.parse(s.sends[0].get('ContentVariables')!);
+ assert.ok(variables['7'].startsWith(id+'?t='));assert.ok(!variables['7'].startsWith('https:'));
+ assert.equal(s.row.send_status,'submitted');
+ await GET(request());assert.equal(s.sends.length,1);
 });
