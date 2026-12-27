@@ -1,3 +1,4 @@
+import { completePaidRegistration } from "./paid-registration";
 import { subscriptionProfile } from "./mercadopago-checkout-plan";
 import { nextMonthlyDate } from "./subscription-access";
 import { resolveBirthProfile } from "./google-places";
@@ -127,6 +128,7 @@ export async function syncMercadoPagoAuthorizedPaymentById(authorizedPaymentId:s
  const paidAt=new Date(payment.date_approved).toISOString();
  const debitAt=new Date(invoice.debit_date).toISOString();
  const periodEnd=nextMonthlyDate(paidAt>debitAt?paidAt:debitAt);
+ await completePaidRegistration(profile);
  const {data,error:saveError}=await supabaseAdmin.rpc("record_subscription_payment",{p_user_id:profile.id,p_subscription_id:subscriptionId,p_payment_id:paymentId,p_invoice_id:String(invoice.id),p_paid_at:paidAt,p_period_end:periodEnd,p_amount:amount});
  if(saveError)throw saveError;
  return {approved:true,paymentId,userId:profile.id,result:data};

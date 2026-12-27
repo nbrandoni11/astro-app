@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { birthDateISO } from "@/lib/birth-date";
 import { checkoutToken } from "@/lib/checkout-token";
 import { NextResponse } from "next/server";
@@ -129,7 +130,7 @@ export async function POST(req: Request) {
     // otherwise use the newest one, instead of failing with maybeSingle().
     const { data: profiles, error: profilesError } = await supabaseAdmin
       .from("users")
-      .select("id, auth_user_id, email, subscription_status, created_at")
+      .select("id, auth_user_id, email, subscription_status, created_at, registration_completed_at")
       .ilike("email", normalizedEmail)
       .order("created_at", { ascending: false });
 
@@ -150,7 +151,7 @@ export async function POST(req: Request) {
 
     const existingProfile =
       profiles?.find((profile) => profile.subscription_status === "active") ??
-      profiles?.[0] ??
+      profiles?.find((profile) => profile.registration_completed_at !== null) ??
       null;
 
     const activePhoneConflict = await findActivePhoneConflict(
@@ -281,27 +282,15 @@ export async function POST(req: Request) {
       });
     }
 
-    let resolved;
-
-    try {
-      resolved = await resolveAuthUser(normalizedEmail);
-    } catch (error: any) {
-      console.error("[create-user] Error creando/verificando Auth:", error);
-
-      return NextResponse.json(
-        {
-          ok: false,
-          error: error?.message || "Error creando la cuenta",
-        },
-        { status: 500 }
-      );
-    }
+    // Reserve the checkout identity; do not create a login account before payment.
+    const reservedAuthId = randomUUID();
 
     const { data: newProfile, error: insertError } = await supabaseAdmin
       .from("users")
       .insert([
         {
-          auth_user_id: resolved.authUserId,
+          auth_user_id: reservedAuthId,
+          registration_completed_at: null,
           full_name,
           email: normalizedEmail,
           phone_whatsapp,
@@ -330,10 +319,6 @@ export async function POST(req: Request) {
         "[create-user] Error creando public.users:",
         insertError
       );
-
-      if (resolved.created) {
-        await supabaseAdmin.auth.admin.deleteUser(resolved.authUserId);
-      }
 
       return NextResponse.json(
         {
@@ -364,3 +349,4 @@ export async function POST(req: Request) {
     );
   }
 }
+

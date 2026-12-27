@@ -53,6 +53,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if(profile.registration_completed_at === null) {
+      const {data:completed,error:completedError}=await supabaseAdmin.from("users").select("id")
+        .ilike("email",email).not("registration_completed_at","is",null).neq("id",profile.id).limit(1);
+      if(completedError)throw completedError;
+      if(completed?.length)return NextResponse.json({ok:false,code:"ACCOUNT_EXISTS",error:"Ya tenés una cuenta. Ingresá desde Mi cuenta para continuar."},{status:409});
+    }
+
     if (subscriptionAccess(profile).allowed && !subscriptionAccess(profile).inGrace) {
       return NextResponse.json(
         { ok: false, alreadyActive: true, error: "La suscripción ya está activa" },

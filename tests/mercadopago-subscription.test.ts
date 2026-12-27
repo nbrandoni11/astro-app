@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.SUPABASE_URL='https://example.supabase.co';process.env.SUPABASE_SERVICE_ROLE_KEY='test-only';process.env.OPENAI_API_KEY='test-only';
-const profile={id:'profile-1',auth_user_id:'auth-1',subscription_status:'inactive',mercadopago_subscription_id:'sub-1'};
-async function setup({approved=true,live=true,amount=4990,reference='auth-1',frequency=1}={}) {
+const baseProfile={id:'profile-1',auth_user_id:'auth-1',subscription_status:'inactive',mercadopago_subscription_id:'sub-1'};
+async function setup({approved=true,live=true,amount=4990,reference='auth-1',frequency=1,pending=false}={}) {
+ const profile={...baseProfile,...(pending?{registration_completed_at:null,email:'pending@example.com'}:{})};
  const {supabaseAdmin}=await import('../src/lib/supabase-admin');
  const service=await import('../src/lib/mercadopago-subscription');
- const updates:any[]=[];const recorded:any[]=[];
- (supabaseAdmin as any).from=()=>{let values:any;const q:any={select(){return q},eq(){return q},update(v:any){values=v;return q},maybeSingle:async()=>({data:profile,error:null}),single:async()=>({data:profile,error:null}),then(resolve:any){if(values)updates.push(values);return Promise.resolve({data:profile,error:null}).then(resolve)}};return q};
+ const updates:any[]=[];const recorded:any[]=[];const created:any[]=[];
+ (supabaseAdmin.auth.admin as any).getUserById=async()=>({data:{user:null},error:{status:404}});
+ (supabaseAdmin.auth.admin as any).createUser=async(input:any)=>{created.push(input);return {data:{user:{id:input.id,email:input.email}},error:null};};
+ (supabaseAdmin as any).from=()=>{let values:any;const q:any={select(){return q},eq(){return q},is(){return q},update(v:any){values=v;return q},maybeSingle:async()=>({data:profile,error:null}),single:async()=>({data:profile,error:null}),then(resolve:any){if(values)updates.push(values);return Promise.resolve({data:profile,error:null}).then(resolve)}};return q};
  (supabaseAdmin as any).rpc=async(name:string,args:any)=>{if(name==='record_subscription_payment')recorded.push(args);return {data:{reactivated:true},error:null}};
  globalThis.fetch=async input=>{
   const url=String(input);
@@ -16,7 +19,7 @@ async function setup({approved=true,live=true,amount=4990,reference='auth-1',fre
   if(url.includes('/v1/payments/'))return Response.json({status:approved?'approved':'rejected',date_approved:'2026-11-02T00:00:00Z',currency_id:'ARS',transaction_amount:amount,live_mode:live});
   throw new Error('Unexpected call');
  };
- return {service,updates,recorded};
+ return {service,updates,recorded,created};
 }
 test('authorized debit alone never activates access or records a paid period',async()=>{
  const s=await setup();await s.service.syncMercadoPagoSubscriptionById('sub-1');
@@ -36,4 +39,12 @@ test('rejected, sandbox and insufficient payments never activate service',async(
 test('wrong account reference and non-monthly recurrence are rejected',async()=>{
  let s=await setup({reference:'other-user'});await assert.rejects(s.service.syncMercadoPagoAuthorizedPaymentById('123'),/vinculada/);
  s=await setup({frequency:2});await assert.rejects(s.service.syncMercadoPagoAuthorizedPaymentById('123'),/mensual/);
+});
+
+
+test('failed first payments never create login accounts; approved ones complete the reserved identity',async()=>{
+ for(const options of [{approved:false},{live:false},{amount:1}]) {
+  const s=await setup({...options,pending:true});await s.service.syncMercadoPagoAuthorizedPaymentById('123');assert.equal(s.created.length,0);
+ }
+ const s=await setup({pending:true});await s.service.syncMercadoPagoAuthorizedPaymentById('123');assert.equal(s.created.length,1);assert.equal(s.created[0].id,'auth-1');assert.equal(s.created[0].email,'pending@example.com');assert.equal(s.recorded.length,1);
 });
