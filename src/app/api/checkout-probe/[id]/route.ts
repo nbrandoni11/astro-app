@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { syncMercadoPagoSubscriptionById } from "@/lib/mercadopago-subscription";
+import { processBillingDeliveries } from "@/lib/billing-delivery";
+import { after, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { planCheckout, MercadoPagoRequestError, mpRequest } from "@/lib/mercadopago-checkout-plan";
 import { compactCheckoutToken } from "@/lib/checkout-token";
@@ -28,7 +30,13 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
        const sub=await mpRequest("/preapproval/"+encodeURIComponent(hit.id));
        if(sub.preapproval_plan_id!==slot.plan_id)continue;
        const invoices=await mpRequest("/authorized_payments/search?preapproval_id="+encodeURIComponent(sub.id)+"&limit=15");
-       subscriptions.push({id:sub.id,status:sub.status,created:sub.date_created,modified:sub.last_modified,
+       let localStatus;
+       if(new URL(req.url).searchParams.get("reconcile")==="1"&&["authorized","paused"].includes(sub.status)) {
+         const result=await syncMercadoPagoSubscriptionById(sub.id);
+         localStatus=result.subscription_status;
+         after(async()=>{await processBillingDeliveries(result.userId);});
+       }
+       subscriptions.push({id:sub.id,status:sub.status,localStatus,created:sub.date_created,modified:sub.last_modified,
          invoices:(invoices.results??[]).map((invoice:any)=>({id:invoice.id,status:invoice.status,amount:invoice.transaction_amount,paymentStatus:invoice.payment?.status,paymentId:invoice.payment?.id}))});
      }
      return NextResponse.json({ok:true,planId:slot.plan_id,planStatus:plan.status,subscriptions});
