@@ -99,9 +99,14 @@ export async function syncMercadoPagoSubscriptionById(subscriptionId: string) {
     ...(["cancelled","canceled"].includes(mpStatus)?{subscription_status:"inactive"}:{}),
   }).eq("id",profile.id).eq("mercadopago_subscription_id",subscription.id);
   if(updateError) throw updateError;
-  const invoices=await mpFetch(`/authorized_payments/search?preapproval_id=${encodeURIComponent(subscription.id)}&limit=100`);
-  if((invoices.paging?.total??0)>100) throw new Error("Se requiere paginar historial de cobros");
-  for(const invoice of (invoices.results??[]).sort((a:any,b:any)=>Date.parse(a.debit_date)-Date.parse(b.debit_date))) {
+  const invoices:any[]=[];
+  for(let offset=0;offset<1500;offset+=15) {
+    const page=await mpFetch(`/authorized_payments/search?preapproval_id=${encodeURIComponent(subscription.id)}&limit=15&offset=${offset}`);
+    invoices.push(...(page.results??[]));
+    if(offset+15>=Number(page.paging?.total??invoices.length))break;
+    if(offset===1485)throw new Error("El historial de cobros requiere una revisión adicional");
+  }
+  for(const invoice of invoices.sort((a:any,b:any)=>Date.parse(a.debit_date)-Date.parse(b.debit_date))) {
     if(invoice.payment?.status==="approved") await syncMercadoPagoAuthorizedPaymentById(String(invoice.id));
   }
   const {error:expiryError}=await supabaseAdmin.rpc("expire_subscription_access");

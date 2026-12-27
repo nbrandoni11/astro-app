@@ -48,3 +48,15 @@ test('failed first payments never create login accounts; approved ones complete 
  }
  const s=await setup({pending:true});await s.service.syncMercadoPagoAuthorizedPaymentById('123');assert.equal(s.created.length,1);assert.equal(s.created[0].id,'auth-1');assert.equal(s.created[0].email,'pending@example.com');assert.equal(s.recorded.length,1);
 });
+test('subscription reconciliation paginates invoices within the provider limit of 15',async()=>{
+ const s=await setup();const original=globalThis.fetch;const offsets:number[]=[];
+ globalThis.fetch=async(input,options)=>{
+  const url=new URL(String(input));
+  if(url.pathname==='/authorized_payments/search'){
+   assert.equal(url.searchParams.get('limit'),'15');const offset=Number(url.searchParams.get('offset'));offsets.push(offset);
+   return Response.json({paging:{total:16},results:Array.from({length:offset===0?15:1},(_,i)=>({id:offset+i,debit_date:'2026-11-01',payment:{status:'pending'}}))});
+  }
+  return original(input,options);
+ };
+ await s.service.syncMercadoPagoSubscriptionById('sub-1');assert.deepEqual(offsets,[0,15]);assert.equal(s.recorded.length,0);
+});

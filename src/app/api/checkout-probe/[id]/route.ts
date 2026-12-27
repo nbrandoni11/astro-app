@@ -27,7 +27,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
      for(const hit of result.results??[]) {
        const sub=await mpRequest("/preapproval/"+encodeURIComponent(hit.id));
        if(sub.preapproval_plan_id!==slot.plan_id)continue;
-       const invoices=await mpRequest("/authorized_payments/search?preapproval_id="+encodeURIComponent(sub.id)+"&limit=20");
+       const invoices=await mpRequest("/authorized_payments/search?preapproval_id="+encodeURIComponent(sub.id)+"&limit=15");
        subscriptions.push({id:sub.id,status:sub.status,created:sub.date_created,modified:sub.last_modified,
          invoices:(invoices.results??[]).map((invoice:any)=>({id:invoice.id,status:invoice.status,amount:invoice.transaction_amount,paymentStatus:invoice.payment?.status,paymentId:invoice.payment?.id}))});
      }
