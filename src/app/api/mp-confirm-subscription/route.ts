@@ -1,3 +1,4 @@
+import { discoverPlanSubscription } from "@/lib/mercadopago-checkout-plan";
 import { createClient } from "@/lib/supabase-server";
 import { validCheckoutToken } from "@/lib/checkout-token";
 import { processBillingDeliveries } from "@/lib/billing-delivery";
@@ -22,20 +23,21 @@ export async function POST(req: Request) {
 
     const { data: user, error } = await supabaseAdmin
       .from("users")
-      .select("mercadopago_subscription_id")
+      .select("id,mercadopago_subscription_id")
       .eq("auth_user_id", userId)
       .single();
 
-    if (error || !user?.mercadopago_subscription_id) {
+    if (error || !user) {
       return NextResponse.json(
         { ok: false, error: "No se encontró la suscripción" },
         { status: 404 }
       );
     }
 
-    const result = await syncMercadoPagoSubscriptionById(
-      user.mercadopago_subscription_id
-    );
+    const discoveredId=await discoverPlanSubscription(user.id);
+    const subscriptionId=discoveredId || user.mercadopago_subscription_id;
+    if(!subscriptionId)return NextResponse.json({ok:true,mercadoPagoStatus:"pending",subscriptionStatus:"inactive"});
+    const result = await syncMercadoPagoSubscriptionById(subscriptionId);
 
     after(async()=>{await processBillingDeliveries(result.userId);});
     return NextResponse.json({
@@ -56,3 +58,4 @@ export async function POST(req: Request) {
     );
   }
 }
+

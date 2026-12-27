@@ -1,3 +1,4 @@
+import { subscriptionProfile } from "./mercadopago-checkout-plan";
 import { nextMonthlyDate } from "./subscription-access";
 import { resolveBirthProfile } from "./google-places";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -10,7 +11,8 @@ export type MercadoPagoSubscription = {
   init_point?: string | null;
   next_payment_date?: string | null;
   payer_email?: string | null;
-  auto_recurring?: {frequency:number;frequency_type:string;transaction_amount?:number};
+  preapproval_plan_id?: string | null;
+  auto_recurring?: {frequency:number;frequency_type:string;transaction_amount?:number;currency_id?:string};
 };
 
 async function mpFetch(path: string) {
@@ -86,8 +88,7 @@ async function ensureNatalChart(authUserId: string) {
 // Authorization of automatic debits is not proof that an installment was paid.
 export async function syncMercadoPagoSubscriptionById(subscriptionId: string) {
   const subscription = await getMercadoPagoSubscription(subscriptionId);
-  const {data: profile,error}=await supabaseAdmin.from("users").select("*").eq("mercadopago_subscription_id",subscription.id).maybeSingle();
-  if(error || !profile || String(subscription.external_reference)!==profile.auth_user_id) throw new Error("Suscripción no vinculada al perfil");
+  const profile=await subscriptionProfile(subscription);
   const mpStatus=subscription.status || "unknown";
   // Never extend local paid access merely because next_payment_date advances.
   const {error:updateError}=await supabaseAdmin.from("users").update({
@@ -113,8 +114,7 @@ export async function syncMercadoPagoAuthorizedPaymentById(authorizedPaymentId:s
  const subscriptionId=String(invoice.preapproval_id||"");
  if(!subscriptionId) throw new Error("Factura sin suscripción");
  const subscription=await getMercadoPagoSubscription(subscriptionId);
- const {data:profile,error}=await supabaseAdmin.from("users").select("id,auth_user_id,mercadopago_subscription_id").eq("mercadopago_subscription_id",subscriptionId).maybeSingle();
- if(error||!profile||String(subscription.external_reference)!==profile.auth_user_id) throw new Error("Factura no vinculada al perfil");
+ const profile=await subscriptionProfile(subscription);
  const paymentId=invoice.payment?.id?String(invoice.payment.id):null;
  if(!paymentId || invoice.payment.status!=="approved")return {approved:false,paymentId,userId:profile.id};
  const payment=await mpFetch(`/v1/payments/${encodeURIComponent(paymentId)}`);
@@ -142,3 +142,4 @@ export async function syncMercadoPagoPaymentById(paymentId:string) {
 }
 
 export {ensureNatalChart};
+

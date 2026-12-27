@@ -1,4 +1,4 @@
-import { normalizePayerEmail, existingCheckoutForPayer } from "@/lib/checkout-payer";
+import { planCheckout, discoverPlanSubscription, mpRequest, subscriptionProfile } from "@/lib/mercadopago-checkout-plan";
 import { validCheckoutToken } from "@/lib/checkout-token";
 import { createClient } from "@/lib/supabase-server";
 import { subscriptionAccess } from "@/lib/subscription-access";
@@ -6,9 +6,8 @@ import { subscriptionAccess } from "@/lib/subscription-access";
 
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { getMercadoPagoSubscription } from "@/lib/mercadopago-subscription";
+import { getMercadoPagoSubscription, syncMercadoPagoSubscriptionById } from "@/lib/mercadopago-subscription";
 
-const MONTHLY_PRICE_ARS = 4990;
 
 function normalizePhone(value: string | null | undefined) {
   return String(value || "").replace(/\D/g, "");
@@ -27,10 +26,6 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-
-    let payerEmail: string;
-    try { payerEmail = normalizePayerEmail(body.payerEmail ?? email); }
-    catch { return NextResponse.json({ok:false,error:"Ingresá un correo válido para el pago."},{status:400}); }
 
     const client = await createClient();
     const {data:{user: sessionUser}}=await client.auth.getUser();
@@ -97,93 +92,31 @@ export async function POST(req: Request) {
       }
     }
 
-    if (profile.mercadopago_subscription_id) {
-      try {
-        const existingSubscription = await getMercadoPagoSubscription(
-          profile.mercadopago_subscription_id
-        );
-
-        const existingCheckout = await existingCheckoutForPayer(existingSubscription, userId, payerEmail);
-        if (existingCheckout) return NextResponse.json({ok:true,...existingCheckout});
-      } catch (error) {
-        console.error("[mp-create-checkout] No se pudo verificar la suscripción anterior:", error);
-        return NextResponse.json({ok:false,error:"No pudimos preparar el pago. Intentá nuevamente en unos minutos."},{status:503});
+    // Recover completion even when the buyer closed Mercado Pago and its webhook
+    // has not arrived yet. Association is verified from the API, never email.
+    const discoveredId = await discoverPlanSubscription(profile.id);
+    const subscriptionId = discoveredId || profile.mercadopago_subscription_id;
+    if (subscriptionId) {
+      const existing = await getMercadoPagoSubscription(subscriptionId);
+      await subscriptionProfile(existing);
+      if (["authorized","paused"].includes(existing.status || "")) {
+        await syncMercadoPagoSubscriptionById(existing.id);
+        return NextResponse.json({ok:true,subscriptionId:existing.id,init_point:"https://www.mercadopago.com.ar/subscriptions",manageExisting:true});
+      }
+      if (existing.status === "pending") {
+        const cancelled = await mpRequest("/preapproval/"+encodeURIComponent(existing.id),{status:"cancelled"},"PUT");
+        if(cancelled.id!==existing.id || !["cancelled","canceled"].includes(cancelled.status))throw new Error("No pudimos reemplazar el pago pendiente");
+        const {error:retireError}=await supabaseAdmin.from("users").update({mercadopago_subscription_status:"cancelled"})
+          .eq("id",profile.id).eq("mercadopago_subscription_id",existing.id);
+        if(retireError)throw retireError;
+      } else if (!["cancelled","canceled"].includes(existing.status || "")) {
+        throw new Error("Estado de suscripción desconocido");
       }
     }
-
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL || "https://idastral.com";
-
-    const backUrl =
-      `${appUrl}/gracias?userId=${encodeURIComponent(userId)}${body.checkoutToken ? "&checkoutToken="+encodeURIComponent(body.checkoutToken) : ""}`;
-
-    const response = await fetch(
-      "https://api.mercadopago.com/preapproval",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          reason: "ID Astral - Suscripción mensual",
-          external_reference: userId,
-          payer_email: payerEmail,
-          auto_recurring: {
-            frequency: 1,
-            frequency_type: "months",
-            transaction_amount: MONTHLY_PRICE_ARS,
-            currency_id: "ARS",
-          },
-          back_url: backUrl,
-          status: "pending",
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || !data?.id || !data?.init_point) {
-      console.error("[mp-create-checkout] Mercado Pago error:", data);
-
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "Error creando la suscripción en Mercado Pago",
-          details: data,
-        },
-        { status: 500 }
-      );
-    }
-
-    const { error: updateError } = await supabaseAdmin
-      .from("users")
-      .update({
-        mercadopago_subscription_id: String(data.id),
-        mercadopago_subscription_status: data.status || "pending",
-        mercadopago_subscription_init_point: data.init_point,
-        subscription_next_payment_at: data.next_payment_date ?? null,
-      })
-      .eq("id", profile.id);
-
-    if (updateError) {
-      console.error(
-        "[mp-create-checkout] Error guardando la suscripción:",
-        updateError
-      );
-
-      return NextResponse.json(
-        { ok: false, error: "Error guardando la suscripción" },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      ok: true,
-      subscriptionId: String(data.id),
-      init_point: data.init_point,
-      reused: false,
-    });
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://idastral.com";
+    const backUrl = appUrl+"/gracias?userId="+encodeURIComponent(userId)+(body.checkoutToken ? "&checkoutToken="+encodeURIComponent(body.checkoutToken) : "");
+    const checkout = await planCheckout(profile.id,backUrl);
+    return NextResponse.json({ok:true,...checkout});
   } catch (err: any) {
     console.error("[mp-create-checkout]", err);
 
@@ -196,3 +129,4 @@ export async function POST(req: Request) {
     );
   }
 }
+
