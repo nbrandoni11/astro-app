@@ -9,6 +9,6 @@ export default function PublicDailyReading(){
  const date=data?new Intl.DateTimeFormat('es-AR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(`${data.reading_date}T12:00:00Z`)):null;
  return <div className={styles.preview}><p className={styles.caption}>{date?`${date} · Argentina`:'Argentina · lectura diaria'}</p><p className={styles.note}>Una lectura general para conocer nuestro enfoque. Tu lectura personal se elabora a partir de tu carta natal.</p>
  {!data?<p role="status">{error?'Estamos preparando la lectura de hoy. Volvé a consultar en unos minutos.':'Cargando la lectura de hoy…'}</p>:[['panorama_general','trabajo_dinero','relaciones','energia_interna','sintesis_dia','base_astrologica']].map((keys,i)=><article className={styles.bubble} key={i}><p>{i===0?`Tu lectura astral general del ${date}:`:`Continuamos con la lectura general del ${date}:`}</p>{keys.map(key=><section key={key}><h3>{labels[key as keyof ReadingSections]}</h3><p>{data.sections[key as keyof ReadingSections]}</p></section>)}<p>{'Que esta lectura te acompañe en tu día.'}</p></article>)}
- <p className={styles.note}>Por WhatsApp recibís una lectura breve con acceso directo a su versión completa.</p><details className={styles.note}><summary>Cómo se calcula esta lectura</summary><p>Referencia: Buenos Aires, 12:00 ART. Se interpretan posiciones y aspectos planetarios, sin casas ni ascendente.</p></details></div>;
+ <p className={styles.note}>Por WhatsApp recibís una lectura breve con acceso directo a su versión completa.</p></div>;
 }
 

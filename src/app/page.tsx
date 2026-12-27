@@ -231,7 +231,6 @@ export default function LandingPage() {
         <div className={styles.subscriptionCard}>
           <h2 id="subscription-title" className={styles.subscriptionTitle}>Tu suscripción a ID Astral.</h2>
           <p className={styles.subscriptionIntro}>Una lectura hecha para vos. Un momento para conectar con lo que sentís y darle perspectiva a tu día.</p>
-          <p className={styles.subscriptionPrice}>$4.990 <span>ARS / mes</span></p>
           <p className={styles.subscriptionIncludes}>Incluye:</p>
           <ul className={styles.subscriptionFeatures}>
             <li>Lectura astrológica personal diaria.</li>
@@ -241,7 +240,10 @@ export default function LandingPage() {
             <li>Configuración de residencia, viajes y horario de entrega.</li>
             <li>Revolución solar anual.</li>
           </ul>
-          <Link href="/onboarding" className={styles.ctaPrimary} id="subscription-cta">Empezar a recibir mi horóscopo</Link>
+          <div className={styles.subscriptionAction}>
+            <p className={styles.subscriptionPrice}>$4.990 <span>ARS / mes</span></p>
+            <Link href="/onboarding" className={styles.ctaPrimary} id="subscription-cta">Empezar a recibir mi horóscopo</Link>
+          </div>
         </div>
       </section>
 
