@@ -918,3 +918,25 @@
   .subscriptionBrand p { font-size: 12px; }
   .subscriptionCard > .subscriptionOrbit { width: 220px; height: 220px; top: -80px; right: -82px; opacity: .16; }
 }
+
+/* Static celestial illustrations: a vector natal wheel and one lazy image. */
+.precisionSection .precisionInner { display: grid; grid-template-columns: minmax(0,1fr) 360px; align-items: center; gap: 56px; }
+.precisionSection .precisionText { max-width: 580px; }
+.precisionSection .precisionList { margin: 24px 0 0; max-width: none; gap: 12px; }
+.precisionSection .precisionItem { font-size: 14px; line-height: 1.6; align-items: baseline; }
+.natalVisual { width: 100%; max-width: 360px; justify-self: center; }
+.natalVisual svg { display: block; width: 100%; height: auto; }
+.previewHeading { display: grid; grid-template-columns: minmax(0,1fr) 220px; gap: 20px; align-items: center; margin-bottom: 22px; }
+.previewHeading .sectionTitle { font-size: clamp(32px, 4vw, 44px); margin-bottom: 0; }
+.previewHeading .sectionLabel { margin-bottom: 12px; }
+.readingMoon { width: 240px; max-width: none; height: auto; justify-self: center; }
+@media (max-width: 899px) {
+  .precisionSection .precisionInner { grid-template-columns: minmax(0,1fr) 270px; gap: 24px; }
+}
+@media (max-width: 649px) {
+  .precisionSection .precisionInner { grid-template-columns: 1fr; gap: 28px; }
+  .natalVisual { max-width: 250px; }
+  .previewHeading { grid-template-columns: minmax(0,1fr) 100px; gap: 8px; margin-bottom: 20px; }
+  .previewHeading .sectionTitle { font-size: 30px; line-height: 1.15; }
+  .readingMoon { width: 132px; }
+}

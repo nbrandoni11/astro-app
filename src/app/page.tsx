@@ -1,4 +1,5 @@
 import PublicDailyReading from "@/components/PublicDailyReading";
+import { NatalWheelIllustration } from "@/components/CelestialIllustrations";
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./landing.module.css";
@@ -122,8 +123,6 @@ export default function LandingPage() {
             <p className={styles.precisionBody}>
               Tu carta natal reúne las posiciones planetarias del momento de tu nacimiento. Cada día analizamos cómo se relacionan con los movimientos actuales del cielo para elaborar tu interpretación diaria.
             </p>
-          </div>
-
           <ul className={styles.precisionList}>
             <li className={styles.precisionItem}>
               <span className={styles.precisionDot} />
@@ -140,6 +139,9 @@ export default function LandingPage() {
               Una interpretación personal para cada día
             </li>
           </ul>
+          </div>
+
+          <div className={styles.natalVisual} aria-hidden="true"><NatalWheelIllustration /></div>
         </div>
       </section>
 
@@ -220,8 +222,13 @@ export default function LandingPage() {
 
       <section className={`${styles.previewSection} page-content`} id="lectura-de-hoy">
         <div className={styles.sectionInner}>
-          <p className={`label-upper ${styles.sectionLabel}`}>Lectura general</p>
-          <h2 className={`heading-lg ${styles.sectionTitle}`}>El cielo de hoy en Argentina</h2>
+          <div className={styles.previewHeading}>
+            <div>
+              <p className={`label-upper ${styles.sectionLabel}`}>Lectura general</p>
+              <h2 className={`heading-lg ${styles.sectionTitle}`}>El cielo de hoy en Argentina</h2>
+            </div>
+            <Image src="/id-astral-moon-orbit-v1.webp" alt="" width={720} height={480} sizes="(max-width: 649px) 132px, 240px" className={styles.readingMoon} />
+          </div>
           <PublicDailyReading />
         </div>
       </section>
