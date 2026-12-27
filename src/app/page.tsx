@@ -235,7 +235,7 @@ export default function LandingPage() {
           <h2 className={styles.ctaSectionTitle}>
             Tu carta natal es única.
             <br />
-            <em>Tu horóscopo también debería serlo.</em>
+            <em>Tu horóscopo también lo es.</em>
           </h2>
 
           <p className={styles.ctaSectionSub}>
