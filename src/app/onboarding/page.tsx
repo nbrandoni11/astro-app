@@ -11,13 +11,13 @@ import { birthDateISO,birthDateLabel,monthNames } from '@/lib/birth-date';
 import styles from './onboarding.module.css';
 const steps=['Nacimiento','Contacto y ciudad','Revisar'];
 export default function OnboardingPage(){
- const router=useRouter();const [step,setStep]=useState(1);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [confirmed,setConfirmed]=useState(false);
+ const router=useRouter();const [step,setStep]=useState(1);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [confirmed,setConfirmed]=useState(false);const [existingAccount,setExistingAccount]=useState(false);
  const [values,setValues]=useState({full_name:'',email:'',phone_whatsapp:'',birth_day:'',birth_month:'',birth_year:'',birth_hour:'',birth_min:''});
  const [birthLocation,setBirthLocation]=useState<Location|null>(null);const [residence,setResidence]=useState<Location|null>(null);
  const heading=useRef<HTMLHeadingElement>(null);const errorBox=useRef<HTMLDivElement>(null);
  useEffect(()=>{heading.current?.focus();},[step]);useEffect(()=>{if(error)errorBox.current?.focus();},[error]);
- function change(name:keyof typeof values,value:string){setValues(old=>({...old,[name]:value}));setConfirmed(false);setError('');}
- function go(next:number){setError('');setStep(next);}
+ function change(name:keyof typeof values,value:string){setValues(old=>({...old,[name]:value}));setConfirmed(false);setError('');setExistingAccount(false);}
+ function go(next:number){setError('');setExistingAccount(false);setStep(next);}
  function date(){return birthDateISO(Number(values.birth_day),Number(values.birth_month),Number(values.birth_year));}
  function offset(){
   const iso=date();if(!birthLocation)throw Error('Elegí tu lugar de nacimiento en la lista de resultados.');
@@ -27,7 +27,7 @@ export default function OnboardingPage(){
  }
  let dateLabel='';try{if(values.birth_day&&values.birth_month&&values.birth_year)dateLabel=birthDateLabel(Number(values.birth_day),Number(values.birth_month),Number(values.birth_year));}catch{}
  async function submit(e:React.FormEvent){
-  e.preventDefault();setError('');
+  e.preventDefault();setError('');setExistingAccount(false);
   try{
    const birthTzone=offset();
    if(step===1){go(2);return;}
@@ -41,7 +41,7 @@ export default function OnboardingPage(){
    const res=await fetch('/api/create-user',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     full_name:values.full_name.trim(),email:values.email.trim().toLowerCase(),phone_whatsapp:phone,
     birth_day:Number(values.birth_day),birth_month:Number(values.birth_month),birth_year:Number(values.birth_year),birth_hour:Number(values.birth_hour),birth_min:Number(values.birth_min),birth_lat:birthLocation!.lat,birth_lon:birthLocation!.lon,birth_tzone:birthTzone,birth_location:birthLocation,timezone:residence.timezone,residence,birth_place_input:birthLocation!.input_label||birthLocation!.label,birth_place_resolved:birthLocation!.label,
-   })});const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'No pudimos continuar. Tus datos siguen en este formulario; intentá nuevamente.');
+   })});const data=await res.json();if(data.code==='ACCOUNT_EXISTS'){setExistingAccount(true);setError(data.error);setBusy(false);return;}if(!res.ok||!data.ok)throw Error(data.error||'No pudimos continuar. Tus datos siguen en este formulario; intentá nuevamente.');
    router.push(`/suscripcion?userId=${encodeURIComponent(data.userId)}&email=${encodeURIComponent(data.email)}&checkoutToken=${encodeURIComponent(data.checkoutToken)}`);
   }catch(e){setError(e instanceof Error?e.message:'No pudimos continuar. Intentá otra vez.');setBusy(false);}
  }
@@ -74,8 +74,10 @@ export default function OnboardingPage(){
      <label className={styles.confirmCheck}><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>Confirmo que la fecha, la hora y el lugar de nacimiento son correctos.</span></label>
      <p className={styles.fieldHint}>En el siguiente paso vas a ver el plan y el precio antes de pagar.</p>
     </>}
-    {error&&<div ref={errorBox} tabIndex={-1} role="alert" className={styles.errorMsg}>{error}</div>}
-    <div className={styles.registrationActions}><Button type="submit" fullWidth disabled={busy}>{busy?'Preparando tu cuenta…':step===1?'Continuar con mis datos de contacto':step===2?'Revisar mis datos':'Continuar al pago'}</Button>{step>1&&<button type="button" disabled={busy} className={styles.backBtn} onClick={()=>go(step-1)}>← Volver sin perder mis datos</button>}</div>
+    {error&&<div ref={errorBox} tabIndex={-1} role="alert" className={existingAccount?styles.accountRecovery:styles.errorMsg}>
+     {existingAccount?<><h2>Ya tenés una cuenta en ID Astral</h2><p>Ingresá para continuar con tu suscripción, sin volver a cargar tus datos. Si el pago anterior no se completó, podés retomarlo desde tu cuenta.</p><Button href={'/login?email='+encodeURIComponent(values.email.trim().toLowerCase())} fullWidth>Ingresar y continuar</Button><p className={styles.fieldHint}>En la siguiente pantalla podés pedir tu enlace de acceso. Si no lo encontrás en tu bandeja de entrada, revisá Spam o Correo no deseado.</p><button type="button" className={styles.backBtn} onClick={()=>go(2)}>Usar otro correo</button></>:error}
+    </div>}
+    {!existingAccount&&<div className={styles.registrationActions}><Button type="submit" fullWidth disabled={busy}>{busy?'Preparando tu cuenta…':step===1?'Continuar con mis datos de contacto':step===2?'Revisar mis datos':'Continuar al pago'}</Button>{step>1&&<button type="button" disabled={busy} className={styles.backBtn} onClick={()=>go(step-1)}>← Volver sin perder mis datos</button>}</div>}
    </form>
    <p className={styles.registrationPrivacy}>Tus datos se usan para preparar y entregar las lecturas. <Link href="/privacidad" target="_blank">Privacidad</Link> · <Link href="/terminos" target="_blank">Condiciones</Link></p>
   </section>

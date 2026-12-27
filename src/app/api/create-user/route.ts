@@ -173,7 +173,7 @@ export async function POST(req: Request) {
       const session = await createClient();
       const { data: { user: signedIn } } = await session.auth.getUser();
       if (!signedIn || signedIn.id !== existingProfile.auth_user_id) {
-        return NextResponse.json({ ok: false, error: "Este email ya tiene una cuenta. Ingresá para actualizar tus datos." }, { status: 409 });
+        return NextResponse.json({ ok: false, code: "ACCOUNT_EXISTS", error: "Ya tenés una cuenta en ID Astral. Ingresá para continuar con tu suscripción, sin volver a cargar tus datos." }, { status: 409 });
       }
       let resolved;
 

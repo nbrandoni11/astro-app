@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
     const [email, setEmail] = useState("");
     const [loading, setLoading] = useState(false);
     const [sent, setSent] = useState(false);
+    useEffect(() => {
+        const suggested = new URLSearchParams(window.location.search).get("email");
+        if (suggested && suggested.length <= 254) setEmail(suggested.trim().toLowerCase());
+    }, []);
 
     async function handleLogin(e: React.FormEvent) {
         e.preventDefault();
@@ -92,6 +96,7 @@ Revisar consola del navegador.`
                 <p style={{ marginTop: 20 }}>
                     Abrí ese correo y hacé clic en el botón para ingresar a tu panel.
                 </p>
+                <p style={{ marginTop: 16, lineHeight: 1.6 }}>Si no aparece en tu bandeja de entrada, revisá Spam o Correo no deseado.</p>
             </main>
         );
     }
@@ -107,7 +112,7 @@ Revisar consola del navegador.`
             <h1>Ingresar</h1>
 
             <p style={{ marginTop: 10, marginBottom: 30 }}>
-                Ingresá el mismo email con el que realizaste la suscripción.
+                Ingresá el correo con el que te registraste en ID Astral. Te enviamos un enlace para entrar a tu cuenta y, si te falta completar el pago, continuarlo desde ahí.
             </p>
 
             <form onSubmit={handleLogin}>
