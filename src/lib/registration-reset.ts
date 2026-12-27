@@ -3,8 +3,10 @@ import { mpRequest } from "./mercadopago-checkout-plan";
 
 // Only a server-side job explicitly queued for an identified unpaid test account
 // may reset it. Never deletes an owner, a paid account or an authorized debit.
-export async function processRegistrationResets() {
- const {data:jobs,error}=await supabaseAdmin.from("registration_reset_jobs").select("*").eq("state","pending").limit(5);
+export async function processRegistrationResets(jobId?:string) {
+ let query=supabaseAdmin.from("registration_reset_jobs").select("*").eq("state","pending");
+ if(jobId)query=query.eq("id",jobId);
+ const {data:jobs,error}=await query.limit(jobId?1:5);
  if(error)throw error;
  for(const job of jobs??[]) {
    const {data:claimed,error:claimError}=await supabaseAdmin.from("registration_reset_jobs").update({state:"running"}).eq("id",job.id).eq("state","pending").select("id").maybeSingle();
