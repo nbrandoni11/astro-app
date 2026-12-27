@@ -1,3 +1,4 @@
+import { normalizePayerEmail, existingCheckoutForPayer } from "@/lib/checkout-payer";
 import { validCheckoutToken } from "@/lib/checkout-token";
 import { createClient } from "@/lib/supabase-server";
 import { subscriptionAccess } from "@/lib/subscription-access";
@@ -26,6 +27,10 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    let payerEmail: string;
+    try { payerEmail = normalizePayerEmail(body.payerEmail ?? email); }
+    catch { return NextResponse.json({ok:false,error:"Ingresá un correo válido para el pago."},{status:400}); }
 
     const client = await createClient();
     const {data:{user: sessionUser}}=await client.auth.getUser();
@@ -98,27 +103,11 @@ export async function POST(req: Request) {
           profile.mercadopago_subscription_id
         );
 
-        if (
-          existingSubscription.status === "pending" &&
-          existingSubscription.init_point
-        ) {
-          return NextResponse.json({
-            ok: true,
-            subscriptionId: existingSubscription.id,
-            init_point: existingSubscription.init_point,
-            reused: true,
-          });
-        }
-
-        if (["authorized","paused"].includes(existingSubscription.status||"")) {
-          return NextResponse.json({ok:true,subscriptionId:existingSubscription.id,init_point:"https://www.mercadopago.com.ar/subscriptions",manageExisting:true});
-        }
-
+        const existingCheckout = await existingCheckoutForPayer(existingSubscription, userId, payerEmail);
+        if (existingCheckout) return NextResponse.json({ok:true,...existingCheckout});
       } catch (error) {
-        console.error(
-          "[mp-create-checkout] No se pudo reutilizar la suscripción anterior:",
-          error
-        );
+        console.error("[mp-create-checkout] No se pudo verificar la suscripción anterior:", error);
+        return NextResponse.json({ok:false,error:"No pudimos preparar el pago. Intentá nuevamente en unos minutos."},{status:503});
       }
     }
 
@@ -139,7 +128,7 @@ export async function POST(req: Request) {
         body: JSON.stringify({
           reason: "ID Astral - Suscripción mensual",
           external_reference: userId,
-          payer_email: email,
+          payer_email: payerEmail,
           auto_recurring: {
             frequency: 1,
             frequency_type: "months",

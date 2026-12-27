@@ -331,3 +331,15 @@
     padding: var(--space-10) var(--space-8);
   }
 }
+
+/* The payment identity can differ from the ID Astral account. */
+.payerDetails { display: grid; gap: 14px; margin-block: 4px; }
+.accountEmail { color: var(--text-muted); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.accountEmail strong { font-weight: 500; }
+.payerChoice { display: flex; align-items: flex-start; gap: 10px; color: var(--text); font-size: 14px; line-height: 1.5; cursor: pointer; }
+.payerChoice input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
+.payerField { display: grid; gap: 8px; }
+.payerField label { font-size: 14px; color: var(--text); }
+.payerField input { width: 100%; min-width: 0; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 12px; padding: 13px 14px; font: inherit; font-size: 16px; }
+.payerField input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.payerField p { font-size: 12px; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }

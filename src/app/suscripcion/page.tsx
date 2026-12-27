@@ -4,14 +4,14 @@ import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import styles from "./suscripcion.module.css";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Lógica intacta — solo rediseño visual
-// ─────────────────────────────────────────────────────────────────────────────
 function SuscripcionContent() {
   const searchParams = useSearchParams();
   const userId = searchParams.get("userId");
   const email = searchParams.get("email");
   const checkoutToken = searchParams.get("checkoutToken");
+
+  const [differentPayerEmail, setDifferentPayerEmail] = useState(false);
+  const [payerEmail, setPayerEmail] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +26,7 @@ function SuscripcionContent() {
       const res = await fetch("/api/mp-create-checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, email, checkoutToken }),
+        body: JSON.stringify({ userId, email, checkoutToken, payerEmail: differentPayerEmail ? payerEmail : email }),
       });
       const data = await res.json();
       if (!data.ok) {
@@ -135,15 +135,28 @@ function SuscripcionContent() {
               <p>Faltan los datos del usuario. Por favor, completá el formulario de registro primero.</p>
             </div>
           ) : (
-            <div className={styles.ctaSection}>
+            <form className={styles.ctaSection} onSubmit={event => { event.preventDefault(); void handleCheckout(); }}>
               <div className={styles.priceRow}>
                 <span className={styles.priceLabel}>Suscripción mensual</span>
                 <span className={styles.price}>ARS 4.990<span className={styles.pricePer}>/mes</span></span>
               </div>
 
+              <div className={styles.payerDetails}>
+                <p className={styles.accountEmail}>Tu cuenta de ID Astral: <strong>{email}</strong></p>
+                <label className={styles.payerChoice}>
+                  <input type="checkbox" checked={differentPayerEmail} disabled={loading} onChange={event => { setDifferentPayerEmail(event.target.checked); setError(""); }} />
+                  Mi cuenta de Mercado Pago usa otro correo
+                </label>
+                {differentPayerEmail && <div className={styles.payerField}>
+                  <label htmlFor="payment-email">Correo de tu cuenta de Mercado Pago</label>
+                  <input id="payment-email" name="payerEmail" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} required value={payerEmail} disabled={loading} onChange={event => setPayerEmail(event.target.value)} aria-describedby="payment-email-help" />
+                  <p id="payment-email-help">Usá el correo de la cuenta con la que vas a pagar. El correo para ingresar a ID Astral sigue siendo {email}.</p>
+                </div>}
+              </div>
+
               <button
                 id="btn-pagar"
-                onClick={handleCheckout}
+                type="submit"
                 disabled={loading}
                 className={styles.payButton}
               >
@@ -167,7 +180,7 @@ function SuscripcionContent() {
               <p className={styles.cancelNote}>
                 Cancelás cuando quieras · Sin permanencia
               </p>
-            </div>
+            </form>
           )}
         </div>
       </div>
