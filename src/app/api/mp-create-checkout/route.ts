@@ -1,5 +1,5 @@
 import { planCheckout, discoverPlanSubscription, mpRequest, subscriptionProfile } from "@/lib/mercadopago-checkout-plan";
-import { validCheckoutToken } from "@/lib/checkout-token";
+import { validCheckoutToken, compactCheckoutToken } from "@/lib/checkout-token";
 import { createClient } from "@/lib/supabase-server";
 import { subscriptionAccess } from "@/lib/subscription-access";
 
@@ -121,7 +121,7 @@ export async function POST(req: Request) {
       }
     }
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://idastral.com";
-    const backUrl = appUrl+"/gracias?userId="+encodeURIComponent(userId)+(body.checkoutToken ? "&checkoutToken="+encodeURIComponent(body.checkoutToken) : "");
+    const backUrl = appUrl+"/gracias?userId="+encodeURIComponent(userId)+"&checkoutToken="+compactCheckoutToken(userId,email);
     const checkout = await planCheckout(profile.id,backUrl);
     return NextResponse.json({ok:true,...checkout});
   } catch (err: any) {
