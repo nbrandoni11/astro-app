@@ -70,7 +70,7 @@ export async function POST(req: Request) {
         if (isSingleReading(item.whatsapp_message_1)) {
             if (part !== 1) return NextResponse.json({error:"Esta lectura tiene un único mensaje"},{status:400});
             contentSid = await approvedSingleTemplate();
-            contentVariables = singleReadingVariables(parseSingleReading(JSON.parse(item.whatsapp_message_1)),item.horoscope_date,readingLink(item.id)).variables;
+            contentVariables = singleReadingVariables(parseSingleReading(JSON.parse(item.whatsapp_message_1)),item.horoscope_date,readingLink(item.id),contentSid).variables;
         } else {
             const raw = JSON.parse(part === 1 ? item.whatsapp_message_1 : item.whatsapp_message_2);
             const sections: [string, string, string] = part === 1
@@ -256,7 +256,7 @@ export async function GET(req: Request) {
 
             try {
                 const summary = await readingSummary(item.whatsapp_message_1,item.horoscope_text);
-                const {variables,text} = singleReadingVariables(summary,item.horoscope_date,readingLink(item.id));
+                const {variables,text} = singleReadingVariables(summary,item.horoscope_date,readingLink(item.id),contentSid);
                 // Persist the format BEFORE dispatch so even an early callback knows only one part is required.
                 const {error:preparedError} = await supabaseAdmin.from("daily_horoscopes").update({
                     whatsapp_message_1:JSON.stringify(summary),whatsapp_message_2:null,

@@ -1,4 +1,4 @@
-import { SINGLE_TEMPLATE_BODY, SINGLE_TEMPLATE_NAME, singleReadingVariables } from './single-reading';
+import { LEGACY_SINGLE_TEMPLATE_SID, SINGLE_TEMPLATE_BODY, SINGLE_TEMPLATE_NAME, singleReadingVariables } from './single-reading';
 
 export async function contentApi(path: string, body?: unknown) {
   const response = await fetch('https://content.twilio.com/v1/' + path, {
@@ -32,8 +32,11 @@ export async function singleTemplateStatus() {
 }
 export async function approvedSingleTemplate() {
   const result = await singleTemplateStatus();
-  if (result.status.toLowerCase() !== 'approved' || !result.sid) throw new Error('La nueva plantilla todavía no está aprobada: '+result.status);
-  return result.sid;
+  if (result.status.toLowerCase() === 'approved' && result.sid) return result.sid;
+  // Keep existing deliveries working while Meta reviews the new presentation.
+  const legacy = await contentApi('Content/'+LEGACY_SINGLE_TEMPLATE_SID+'/ApprovalRequests');
+  if (legacy.whatsapp?.status?.toLowerCase() === 'approved') return LEGACY_SINGLE_TEMPLATE_SID;
+  throw new Error('No hay una plantilla de lectura aprobada disponible');
 }
 export async function provisionSingleTemplate() {
   let template = await findSingleTemplate();
@@ -50,7 +53,7 @@ export async function provisionSingleTemplate() {
   }
   const status = await singleTemplateStatus();
   if (status.status === 'unsubmitted') {
-    await contentApi('Content/'+template!.sid+'/ApprovalRequests/whatsapp',{name:SINGLE_TEMPLATE_NAME,category:'UTILITY'});
+    await contentApi('Content/'+template!.sid+'/ApprovalRequests/whatsapp',{name:SINGLE_TEMPLATE_NAME,category:'MARKETING'});
   }
   return singleTemplateStatus();
 }
