@@ -261,17 +261,7 @@ export default function LandingPage() {
               </span>
             </div>
 
-            <div className={styles.trustItem}>
-              
-              <span className={styles.trustLabel}>Sin permanencia</span>
-            </div>
 
-            <div className={styles.trustItem}>
-              
-              <span className={styles.trustLabel}>
-                Atención personalizada
-              </span>
-            </div>
           </div>
         </div>
       </section>
