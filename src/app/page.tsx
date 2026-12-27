@@ -229,7 +229,14 @@ export default function LandingPage() {
 
       <section id="suscripcion" className={`${styles.subscriptionSection} page-content`} aria-labelledby="subscription-title">
         <div className={styles.subscriptionCard}>
-          <h2 id="subscription-title" className={styles.subscriptionTitle}>Tu suscripción a ID Astral.</h2>
+          <svg className={styles.subscriptionOrbit} viewBox="0 0 280 280" fill="none" aria-hidden="true" focusable="false">
+            <ellipse cx="140" cy="140" rx="130" ry="66" transform="rotate(-32 140 140)" />
+          </svg>
+          <div className={styles.subscriptionBrand}>
+            <Image src="/id-astral-mark.png" alt="" width={40} height={40} className={styles.subscriptionMark} />
+            <p>Tu suscripción a ID Astral</p>
+          </div>
+          <h2 id="subscription-title" className={styles.subscriptionTitle}>Un momento para vos, <em>cada día.</em></h2>
           <p className={styles.subscriptionIntro}>Una lectura hecha para vos. Un momento para conectar con lo que sentís y darle perspectiva a tu día.</p>
           <p className={styles.subscriptionIncludes}>Incluye:</p>
           <ul className={styles.subscriptionFeatures}>

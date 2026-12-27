@@ -903,3 +903,18 @@
 @media (max-width: 599px) {
   .root .timelineTitle { font-size: 24px; line-height: 1.25; }
 }
+
+/* Restrained brand details: a small mark and one static orbital line. */
+.subscriptionCard { position: relative; isolation: isolate; overflow: hidden; border-color: #d5bd8b2b; }
+.subscriptionCard > :not(.subscriptionOrbit) { position: relative; z-index: 1; }
+.subscriptionBrand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.subscriptionMark { display: block; width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+.subscriptionBrand p { font-family: var(--font-body); font-size: 13px; line-height: 1.5; font-weight: 400; color: #bcb6a9; margin: 0; }
+.subscriptionCard > .subscriptionOrbit { position: absolute; z-index: 0; width: 280px; height: 280px; top: -100px; right: -68px; pointer-events: none; stroke: #d6bb85; stroke-width: .9; opacity: .22; }
+.subscriptionTitle em { font-style: italic; font-weight: inherit; color: #e4d6bd; }
+@media (max-width: 649px) {
+  .subscriptionBrand { margin-bottom: 16px; gap: 10px; }
+  .subscriptionMark { width: 34px; height: 34px; }
+  .subscriptionBrand p { font-size: 12px; }
+  .subscriptionCard > .subscriptionOrbit { width: 220px; height: 220px; top: -80px; right: -82px; opacity: .16; }
+}
