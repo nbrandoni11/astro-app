@@ -1,13 +1,23 @@
 import { supabaseAdmin } from "./supabase-admin";
 import type { MercadoPagoSubscription } from "./mercadopago-subscription";
 
+export class MercadoPagoRequestError extends Error {
+ constructor(public status:number,public providerMessage:string) { super("No pudimos preparar el pago en Mercado Pago. Intentá nuevamente en unos minutos."); }
+}
+function providerMessage(data:any) {
+ return String(data?.message||data?.error||"Solicitud rechazada").replace(/https?:\/\/\S+/gi,"[URL]").replace(/[^\s@]+@[^\s@]+/g,"[email]").slice(0,350);
+}
 export async function mpRequest(path:string, body?:unknown, method=body ? "POST" : "GET") {
  const response=await fetch("https://api.mercadopago.com"+path,{
    method,headers:{Authorization:"Bearer "+process.env.MP_ACCESS_TOKEN,...(body?{"Content-Type":"application/json"}:{})},
    ...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",signal:AbortSignal.timeout(20000),
  });
  const data=await response.json();
- if(!response.ok)throw new Error("Mercado Pago: "+response.status);
+ if(!response.ok) {
+   const message=providerMessage(data);
+   console.error("[mercadopago-api]",JSON.stringify({path:path.split("?")[0],status:response.status,message}));
+   throw new MercadoPagoRequestError(response.status,message);
+ }
  return data;
 }
 export function assertMonthlyPlan(plan:any) {
