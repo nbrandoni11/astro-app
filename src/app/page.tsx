@@ -45,7 +45,7 @@ export default function LandingPage() {
             priority
           />
 
-          <div className={styles.navLinks}><Link href="/login">Mi cuenta</Link><Link href="/onboarding" className={styles.navCta}>
+          <div className={styles.navLinks}><Link href="/login">Mi cuenta</Link><Link href="#suscripcion" className={styles.navCta}>
             Empezar
           </Link></div>
         </div>
@@ -61,10 +61,10 @@ export default function LandingPage() {
               <em className={styles.heroEmphasis}>personal.</em>
             </h1>
 
-            <p className={styles.heroMobileSummary}>Tu lectura astrológica personalizada, cada día por WhatsApp.</p>
+            <p className={styles.heroMobileSummary}>Una lectura hecha para vos. Cada día en tu WhatsApp, en el horario que elijas.</p>
             <p className={styles.heroKicker}>Una herramienta para cada día.</p>
-            <p className={styles.heroSub}>Una lectura basada en tu fecha, hora y lugar de nacimiento para ayudarte a ordenar prioridades, reflexionar sobre lo que estás viviendo y tomar decisiones con más perspectiva.</p>
-            <p className={styles.heroPromise}>Precisión astrológica. Interpretación personalizada.<br />Cada noche, en tu WhatsApp. O en el horario que elijas.</p>
+            <p className={styles.heroSub}>Una lectura hecha para vos, basada en tu fecha, hora y lugar de nacimiento.</p>
+            <p className={styles.heroPromise}>Para ordenar prioridades, reflexionar sobre lo que estás viviendo y tomar decisiones con más perspectiva.<br />Cada día en tu WhatsApp, en el horario que elijas.</p>
 
           </div>
 
@@ -75,22 +75,22 @@ export default function LandingPage() {
           <div className={`${styles.heroCopy} ${styles.heroActions}`}>
             <div className={styles.heroCtas}>
               <Link
-                href="/onboarding"
+                href="#suscripcion"
                 className={styles.ctaPrimary}
                 id="hero-cta-main"
               >
                 <span className={styles.ctaWhatsapp}>
                   <WhatsAppIcon />
                 </span>
-                Quiero mi lectura personal
+                Empezar a recibir mi horóscopo
               </Link>
 
               <a
-                href="#como-funciona"
+                href="#lectura-de-hoy"
                 className={styles.ctaSecondary}
                 id="hero-cta-how"
               >
-                Cómo funciona
+                Ver una lectura
               </a>
             </div>
 
@@ -116,30 +116,28 @@ export default function LandingPage() {
             </p>
 
             <h2 className={styles.precisionTitle}>
-              Precisión en cada cálculo.
-              <br />
-              <em>Una lectura hecha para vos.</em>
+              Una lectura hecha para vos.
             </h2>
 
             <p className={styles.precisionBody}>
-              Calculamos las posiciones planetarias para tu fecha, hora y lugar de nacimiento, teniendo en cuenta coordenadas y zona horaria. Cada día analizamos sus relaciones con los movimientos del cielo y elaboramos tu lectura personal.
+              Tu carta natal reúne las posiciones planetarias del momento de tu nacimiento. Cada día analizamos cómo se relacionan con los movimientos actuales del cielo para elaborar tu interpretación diaria.
             </p>
           </div>
 
           <ul className={styles.precisionList}>
             <li className={styles.precisionItem}>
               <span className={styles.precisionDot} />
-              Posiciones planetarias calculadas con tus datos de nacimiento
+              Precisión en el cálculo. Cuidado en la interpretación.
             </li>
 
             <li className={styles.precisionItem}>
               <span className={styles.precisionDot} />
-              Interpretación diaria sobre tu carta natal personal
+              Fecha, hora, coordenadas y zona horaria como base del cálculo
             </li>
 
             <li className={styles.precisionItem}>
               <span className={styles.precisionDot} />
-              Una herramienta para reflexionar y decidir con más perspectiva
+              Una interpretación personal para cada día
             </li>
           </ul>
         </div>
@@ -151,12 +149,10 @@ export default function LandingPage() {
         className={`${styles.howSection} page-content`}
       >
         <div className={styles.sectionInner}>
-          <p className={`label-upper ${styles.sectionLabel}`}>El proceso</p>
+          <p className={`label-upper ${styles.sectionLabel}`}>Cómo funciona</p>
 
           <h2 className={`heading-lg ${styles.sectionTitle}`}>
-            Una lectura diaria basada
-            <br />
-            <em>en tu carta natal</em>
+            Tu carta natal.<br /><em>Tu lectura diaria.</em>
           </h2>
 
           <div className={styles.timeline}>
@@ -167,14 +163,14 @@ export default function LandingPage() {
               </div>
 
               <div className={styles.timelineContent}>
-                <p className={styles.timelineLabel}>Primero</p>
+                <p className={styles.timelineLabel}>01</p>
 
                 <h3 className={styles.timelineTitle}>
-                  Compartís tus datos de nacimiento
+                  Tus datos de nacimiento
                 </h3>
 
                 <p className={styles.timelineDesc}>
-                  Fecha, hora y lugar. Es el punto de partida para calcular tu carta natal y personalizar la lectura.
+                  Tu fecha, hora y lugar de nacimiento son el punto de partida para calcular tu carta natal.
                 </p>
               </div>
             </div>
@@ -186,14 +182,14 @@ export default function LandingPage() {
               </div>
 
               <div className={styles.timelineContent}>
-                <p className={styles.timelineLabel}>Luego</p>
+                <p className={styles.timelineLabel}>02</p>
 
                 <h3 className={styles.timelineTitle}>
-                  Calculamos tu carta natal
+                  Tu lectura personal
                 </h3>
 
                 <p className={styles.timelineDesc}>
-                  Tu carta natal queda disponible en tu cuenta. Cada día analizamos los tránsitos planetarios en relación con ella.
+                  Cada día relacionamos tu carta natal con los tránsitos planetarios para elaborar una interpretación diaria.
                 </p>
               </div>
             </div>
@@ -206,18 +202,19 @@ export default function LandingPage() {
               </div>
 
               <div className={styles.timelineContent}>
-                <p className={styles.timelineLabel}>A tu horario</p>
+                <p className={styles.timelineLabel}>03</p>
 
                 <h3 className={styles.timelineTitle}>
-                  Recibís tu lectura por WhatsApp
+                  El horario que elijas
                 </h3>
 
                 <p className={styles.timelineDesc}>
-                  Por defecto, a las 22 del día anterior. Desde tu cuenta podés elegir el mismo día o el anterior y la hora de entrega.
+                  La recibís por WhatsApp la noche anterior o el mismo día. Vos elegís cuándo querés recibirla.
                 </p>
               </div>
             </div>
           </div>
+          <p className={styles.deliveryNote}>El horario inicial es a las 22:00 del día anterior, según tu ubicación. Podés cambiarlo desde tu cuenta.</p>
         </div>
       </section>
 
@@ -226,6 +223,26 @@ export default function LandingPage() {
           <p className={`label-upper ${styles.sectionLabel}`}>El horóscopo de hoy</p>
           <h2 className={`heading-lg ${styles.sectionTitle}`}>El cielo de hoy en Argentina</h2>
           <PublicDailyReading />
+        </div>
+      </section>
+
+
+      <section id="suscripcion" className={`${styles.subscriptionSection} page-content`} aria-labelledby="subscription-title">
+        <div className={styles.subscriptionCard}>
+          <p className={`label-upper ${styles.sectionLabel}`}>Tu suscripción</p>
+          <h2 id="subscription-title" className={styles.subscriptionTitle}>Tu suscripción a ID Astral.</h2>
+          <p className={styles.subscriptionIntro}>Una lectura hecha para vos. Un momento para conectar con lo que sentís y darle perspectiva a tu día.</p>
+          <p className={styles.subscriptionPrice}>$4.990 <span>ARS / mes</span></p>
+          <p className={styles.subscriptionIncludes}>Incluye:</p>
+          <ul className={styles.subscriptionFeatures}>
+            <li>Lectura astrológica personal diaria.</li>
+            <li>Entrega breve por WhatsApp, en el horario que elijas.</li>
+            <li>Acceso a la lectura completa desde el mensaje.</li>
+            <li>Carta natal disponible en tu cuenta.</li>
+            <li>Configuración de residencia, viajes y horario de entrega.</li>
+            <li>Revolución solar anual.</li>
+          </ul>
+          <Link href="/onboarding" className={styles.ctaPrimary} id="subscription-cta">Empezar a recibir mi horóscopo</Link>
         </div>
       </section>
 
@@ -239,18 +256,18 @@ export default function LandingPage() {
           </h2>
 
           <p className={styles.ctaSectionSub}>
-            Recibí tu lectura personal basada en tu carta natal y los tránsitos del día. Elegí el horario que mejor acompañe tu rutina.
+            Una lectura hecha para vos. Un momento para conectar con lo que sentís y darle perspectiva a tu día.
           </p>
 
           <Link
-            href="/onboarding"
+            href="#suscripcion"
             className={styles.ctaPrimary}
             id="final-cta"
           >
             <span className={styles.ctaWhatsapp}>
               <WhatsAppIcon />
             </span>
-            Quiero mi lectura personal
+            Empezar a recibir mi horóscopo
           </Link>
 
           <div className={styles.trustGrid} style={{ gridTemplateColumns: "1fr" }}>
@@ -283,7 +300,7 @@ export default function LandingPage() {
 
           <div className={styles.navLinks}><Link href="/terminos">Términos</Link><Link href="/privacidad">Privacidad</Link><a href="mailto:nbrandoni.exe@gmail.com">Contacto</a></div>
           <p className={styles.footerText}>
-            © 2026 ID Astral. La astrología es interpretativa y no garantiza acontecimientos.
+            © 2026 ID Astral.
           </p>
         </div>
       </footer>
