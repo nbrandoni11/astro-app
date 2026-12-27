@@ -4,7 +4,25 @@ import { validReadingToken } from '@/lib/reading-link';
 import ReadingDocument from '@/components/ReadingDocument';
 import styles from '../../panel/panel.module.css';
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {title:'Tu lectura personal · ID Astral',robots:{index:false,follow:false},referrer:'no-referrer'};
+// Generic share metadata never includes the signed URL, name or private reading text.
+export const metadata: Metadata = {
+  title:'Tu lectura personal · ID Astral',
+  description:'Tu lectura astral personal, cada día.',
+  robots:{index:false,follow:false},
+  referrer:'no-referrer',
+  openGraph:{
+    type:'website',
+    siteName:'ID Astral',
+    title:'ID Astral',
+    description:'Tu lectura personal, cada día.',
+    url:'https://idastral.com/',
+    images:[{
+      url:'https://idastral.com/id-astral-whatsapp-preview-v1.jpg',
+      width:1200,height:300,type:'image/jpeg',
+      alt:'ID Astral',
+    }],
+  },
+};
 export default async function ReadingPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{t?:string}>}) {
   const {id} = await params;
   const {t} = await searchParams;
