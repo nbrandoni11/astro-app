@@ -253,7 +253,7 @@ export default function LandingPage() {
             Quiero mi lectura personal
           </Link>
 
-          <div className={styles.trustGrid}>
+          <div className={styles.trustGrid} style={{ gridTemplateColumns: "1fr" }}>
             <div className={styles.trustItem}>
               
               <span className={styles.trustLabel}>
